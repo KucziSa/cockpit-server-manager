@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Procesy · Panel zarządzania serwerem</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <script src="../base1/cockpit.js"></script>
+  <script type="module" src="modules/app.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Nawigacja główna">
+      <div class="sidebar-brand">
+        <span class="brand-badge" aria-hidden="true">P</span>
+        <div>
+          <strong class="brand-title">Procesy</strong>
+          <span class="brand-sub" id="sidebar-host">Serwer domowy</span>
+        </div>
+        <button type="button" class="icon-btn mobile-only" id="close-sidebar" aria-label="Zamknij menu">✕</button>
+      </div>
+      <nav class="nav-list" id="main-nav"></nav>
+      <div class="sidebar-footer">
+        <span class="pill" id="guard-pill">Sprawdzanie dysku…</span>
+      </div>
+    </aside>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-only" id="open-sidebar" aria-label="Otwórz menu" aria-expanded="false">☰</button>
+          <div>
+            <h1 class="page-title" id="page-title">Przegląd serwera</h1>
+            <p class="page-subtitle" id="page-subtitle">Stan systemu, pamięć masowa i aktywne usługi.</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost" id="jobs-indicator" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="jobs-indicator-text">Zadanie w toku…</span>
+          </button>
+          <label class="theme-picker">
+            <span class="sr-only">Motyw</span>
+            <select id="theme-select" aria-label="Motyw interfejsu">
+              <option value="system">Motyw: Systemowy</option>
+              <option value="light">Motyw: Jasny</option>
+              <option value="dark">Motyw: Ciemny</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-secondary" id="refresh-view">Odśwież ↻</button>
+        </div>
+      </header>
+
+      <section id="job-consoles" aria-label="Dzienniki instalacji"></section>
+      <div id="active-job-banner" class="job-banner" hidden role="status" aria-live="polite">
+        <div class="job-banner-head">
+          <strong id="job-banner-title">Trwa operacja…</strong>
+          <span id="job-banner-percent">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="job-banner-bar"></div></div>
+        <p class="job-banner-msg" id="job-banner-msg"></p>
+        <div class="job-banner-actions">
+          <button type="button" class="btn btn-sm btn-ghost" id="job-banner-log-btn">Pokaż dziennik</button>
+        </div>
+      </div>
+
+      <main class="content" id="view-root" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Native modal for confirmations & forms -->
+  <dialog id="app-dialog" class="modal" aria-labelledby="dialog-title">
+    <form method="dialog" class="modal-card" id="dialog-form">
+      <header class="modal-head">
+        <h2 id="dialog-title">Potwierdzenie</h2>
+        <button type="button" class="icon-btn" id="dialog-close" aria-label="Zamknij">✕</button>
+      </header>
+      <div class="modal-body" id="dialog-body"></div>
+      <footer class="modal-foot" id="dialog-foot"></footer>
+    </form>
+  </dialog>
+
+  <!-- Native modal for logs -->
+  <dialog id="log-dialog" class="modal modal-wide" aria-labelledby="log-dialog-title">
+    <div class="modal-card">
+      <header class="modal-head">
+        <h2 id="log-dialog-title">Logi usługi</h2>
+        <button type="button" class="icon-btn" id="log-dialog-close" aria-label="Zamknij">✕</button>
+      </header>
+      <div class="modal-body">
+        <pre class="log-box" id="log-dialog-content"></pre>
+      </div>
+      <footer class="modal-foot">
+        <button type="button" class="btn btn-secondary" id="log-dialog-copy">Kopiuj logi</button>
+        <button type="button" class="btn btn-primary" id="log-dialog-done">Zamknij</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toast-stack" role="status" aria-live="polite"></div>
+</body>
+</html>

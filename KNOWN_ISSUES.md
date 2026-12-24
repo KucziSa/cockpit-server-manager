@@ -1,0 +1,14 @@
+# Ograniczenia wersji z 24 grudnia 2026
+
+1. Na Macu wykonano testy bez działającego silnika Docker i bez docelowego systemd. Testy serwisów symulują polecenia systemowe. Sprawdzenie działającego proxy na Debianie nie obejmowało aktualizacji kontenerów.
+2. Automatyczna obsługa danych obejmuje jeden zweryfikowany dysk. Brakuje pełnych migracji wielodyskowych, wznawiania transferu i niezależnego przenoszenia każdej bazy. Progi dotyczą głównego dysku danych. Własne wpisy w `locations.overrides` nie przełączają stosów.
+3. Nie należy wymuszać ponownej instalacji przy niezgodnych wersjach, niepełnych katalogach lub obcych kontenerach. Import JSON nie zatwierdza dysku. Wykrycie starych usług nie przenosi ich pod kontrolę wtyczki.
+4. Aktualizacja Seafile i OnlyOffice korzysta z przypiętych wersji pakietu. To nie jest automatyczne wyszukiwanie najnowszych wydań tych obrazów. Przy błędzie po uruchomieniu nowej wersji sprawdź stan bazy przed próbą powrotu do wcześniejszych obrazów. Automatyczne wycofywanie migracji baz jest niedostępne.
+5. Przy pierwszym uruchomieniu Seafile trzeba potwierdzić wytworzenie ustawień, dostępność adresu LAN z kontenerów, JWT i rzeczywisty zapis dokumentu przez OnlyOffice. Prawidłowy wynik testu HTTP nie potwierdza zapisu dokumentu.
+6. Zrzuty SQL oraz archiwum plików są poufne. Kopia plików aktywnych usług może zmieniać się w trakcie odczytu. Brak potwierdzonego testu odtworzenia ponad 100 GB. Zachowaj też osobno prywatne pliki środowiska.
+7. SSH obejmuje stan, pakiet, usługę, sesje, ustawienia efektywne i dodatkowy port. Brakuje pełnego edytora kont, kluczy, zapory oraz usuwania pakietu. Wycofanie działa przez tymczasowy timer systemd. Nie restartuj hosta podczas próby. Przycisk potwierdzenia opiera się na faktycznym teście wykonanym przez administratora.
+8. Edytor portalu ma uproszczony podgląd, logo tekstowe i gotowe motywy. Własne tła graficzne i automatyczne wykrywanie dowolnych usług pozostają do dodania. Niestandardowa reguła proxy lub port 80 zajęty przez inny serwer mogą wymagać uzgodnienia z administratorem.
+
+## Wcześniejsze projekty Compose
+
+Obsługa dotyczy rozpoznanych plików z pulpitu. Przy zmianach w YAML, katalogach, tagach lub politykach restartu operacja może zostać zablokowana. Wcześniejsze instalacje zachowują własny autostart. Przejście na nową główną wersję i zmiana przypiętych obrazów wymagają osobnej migracji. Zapis konfiguracji przed aktualizacją nie obejmuje danych aplikacji ani baz.

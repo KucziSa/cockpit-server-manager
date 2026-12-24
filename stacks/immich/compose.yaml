@@ -1,0 +1,79 @@
+# Managed by server-manager (Procesy)
+# Autostart is controlled exclusively by server-manager-immich.service (restart: "no").
+name: immich
+
+services:
+  immich-server:
+    container_name: immich_server
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION}
+    volumes:
+      - ${UPLOAD_LOCATION}:/data
+      - ${IMMICH_CACHE_LOCATION}:/cache
+      - /etc/localtime:/etc/localtime:ro
+    env_file:
+      - .env
+    ports:
+      - "${IMMICH_PORT:-2283}:2283"
+    depends_on:
+      redis:
+        condition: service_healthy
+      database:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      disable: false
+    labels:
+      com.server-manager.managed: "true"
+      com.server-manager.app: "immich"
+      com.server-manager.role: "server"
+
+  immich-machine-learning:
+    container_name: immich_machine_learning
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION}
+    volumes:
+      - model-cache:/cache
+    env_file:
+      - .env
+    restart: "no"
+    healthcheck:
+      disable: false
+    labels:
+      com.server-manager.managed: "true"
+      com.server-manager.app: "immich"
+      com.server-manager.role: "machine-learning"
+
+  redis:
+    container_name: immich_redis
+    image: ${IMMICH_REDIS_IMAGE}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: "no"
+    labels:
+      com.server-manager.managed: "true"
+      com.server-manager.app: "immich"
+      com.server-manager.role: "redis"
+
+  database:
+    container_name: immich_postgres
+    image: ${IMMICH_POSTGRES_IMAGE}
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_DB: ${DB_DATABASE_NAME}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - ${DB_DATA_LOCATION}:/var/lib/postgresql/data
+    shm_size: 128mb
+    restart: "no"
+    healthcheck:
+      disable: false
+    labels:
+      com.server-manager.managed: "true"
+      com.server-manager.app: "immich"
+      com.server-manager.role: "database"
+
+volumes:
+  model-cache:

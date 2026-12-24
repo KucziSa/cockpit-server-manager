@@ -1,0 +1,1 @@
+"""Seafile + OnlyOffice module package."""

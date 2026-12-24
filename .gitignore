@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+*.bak
+
+/dist/
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.log
+*.zip
+*.tar.gz
+.venv/
+node_modules/

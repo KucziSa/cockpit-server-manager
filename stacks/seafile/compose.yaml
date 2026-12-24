@@ -1,0 +1,183 @@
+# Managed by server-manager (Procesy)
+# Complete Seafile + OnlyOffice stack on dedicated bridge network.
+# Autostart is controlled exclusively by server-manager-seafile.service (restart: "no").
+name: seafile
+
+services:
+  db:
+    image: ${SEAFILE_MARIADB_IMAGE}
+    container_name: seafile-mysql
+    restart: "no"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_LOG_CONSOLE: "true"
+      MARIADB_AUTO_UPGRADE: "1"
+    volumes:
+      - ${DATA_ROOT}/seafile/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized || mysqladmin ping -h localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks:
+      - seafile-net
+    labels:
+      com.server-manager.managed: "true"
+      com.server-manager.app: "seafile"
+      com.server-manager.role: "database"
+
+  redis:
+    image: ${SEAFILE_REDIS_IMAGE}
+    container_name: seafile-redis
+    restart: "no"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - seafile-net
+    labels:
+      com.server-manager.managed: "true"
+      com.server-manager.app: "seafile"
+      com.server-manager.role: "redis"
+
+  seafile:
+    image: ${SEAFILE_IMAGE}
+    container_name: seafile
+    restart: "no"
+    ports:
+      - "127.0.0.1:${SEAFILE_INTERNAL_PORT:-18080}:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "${SEAFILE_LAN_HOST:-nas.local}:host-gateway"
+    volumes:
+      - ${DATA_ROOT}/seafile/data:/shared
+    environment:
+      INIT_SEAFILE_MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      SEAFILE_MYSQL_DB_HOST: db
+      SEAFILE_MYSQL_DB_PORT: 3306
+      SEAFILE_MYSQL_DB_USER: seafile
+      SEAFILE_MYSQL_DB_PASSWORD: ${MYSQL_PASSWORD}
+      SEAFILE_MYSQL_DB_CCNET_DB_NAME: ccnet_db
+      SEAFILE_MYSQL_DB_SEAFILE_DB_NAME: seafile_db
+      SEAFILE_MYSQL_DB_SEAHUB_DB_NAME: seahub_db
+      JWT_PRIVATE_KEY: ${SEAFILE_JWT}
+      SEAFILE_SERVER_HOSTNAME: ${SEAFILE_SERVER_HOSTNAME}
+      SEAFILE_SERVER_PROTOCOL: ${SEAFILE_SERVER_PROTOCOL:-http}
+      TIME_ZONE: ${TZ:-Europe/Warsaw}
+      INIT_SEAFILE_ADMIN_EMAIL: ${SEAFILE_ADMIN_EMAIL}
+      INIT_SEAFILE_ADMIN_PASSWORD: ${SEAFILE_ADMIN_PASSWORD}
+      CACHE_PROVIDER: redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      NON_ROOT: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:80/api2/ping/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
+    networks:
+      - seafile-net
+    labels:
+      com.server-manager.managed: "true"
+      com.server-manager.app: "seafile"
+      com.server-manager.role: "seafile"
+
+  onlyoffice-postgres:
+    image: ${ONLYOFFICE_POSTGRES_IMAGE}
+    container_name: seafile-onlyoffice-postgres
+    restart: "no"
+    environment:
+      POSTGRES_DB: onlyoffice
+      POSTGRES_USER: onlyoffice
+      POSTGRES_PASSWORD: ${ONLYOFFICE_DB_PASSWORD}
+    volumes:
+      - ${DATA_ROOT}/seafile/onlyoffice/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U onlyoffice -d onlyoffice"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - seafile-net
+    labels:
+      com.server-manager.managed: "true"
+      com.server-manager.app: "seafile"
+      com.server-manager.role: "onlyoffice-database"
+
+  onlyoffice-rabbitmq:
+    image: ${ONLYOFFICE_RABBITMQ_IMAGE}
+    container_name: seafile-onlyoffice-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: onlyoffice
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Brak hasła RabbitMQ}
+    restart: "no"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "status"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks:
+      - seafile-net
+    labels:
+      com.server-manager.managed: "true"
+      com.server-manager.app: "seafile"
+      com.server-manager.role: "onlyoffice-rabbitmq"
+
+  onlyoffice:
+    image: ${ONLYOFFICE_IMAGE}
+    container_name: seafile-onlyoffice
+    restart: "no"
+    ports:
+      - "127.0.0.1:${ONLYOFFICE_INTERNAL_PORT:-16233}:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "${SEAFILE_LAN_HOST:-nas.local}:host-gateway"
+    environment:
+      JWT_ENABLED: "true"
+      JWT_SECRET: ${ONLYOFFICE_JWT}
+      JWT_HEADER: "Authorization"
+      DB_TYPE: postgres
+      DB_HOST: onlyoffice-postgres
+      DB_PORT: 5432
+      DB_NAME: onlyoffice
+      DB_USER: onlyoffice
+      DB_PWD: ${ONLYOFFICE_DB_PASSWORD}
+      AMQP_TYPE: rabbitmq
+      AMQP_URI: amqp://onlyoffice:${RABBITMQ_PASSWORD}@onlyoffice-rabbitmq:5672
+      ALLOW_PRIVATE_IP_ADDRESS: "true"
+      ALLOW_META_IP_ADDRESS: "false"
+      USE_UNAUTHORIZED_STORAGE: "false"
+    depends_on:
+      onlyoffice-postgres:
+        condition: service_healthy
+      onlyoffice-rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:80/healthcheck | grep -q true"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 60s
+    volumes:
+      - ${DATA_ROOT}/seafile/onlyoffice/data:/var/www/onlyoffice/Data
+      - ${DATA_ROOT}/seafile/onlyoffice/logs:/var/log/onlyoffice
+      - ${DATA_ROOT}/seafile/onlyoffice/lib:/var/lib/onlyoffice
+    networks:
+      - seafile-net
+    labels:
+      com.server-manager.managed: "true"
+      com.server-manager.app: "seafile"
+      com.server-manager.role: "onlyoffice"
+
+networks:
+  seafile-net:
+    name: seafile-net
+    driver: bridge

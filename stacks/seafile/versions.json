@@ -1,0 +1,12 @@
+{
+  "app": "seafile",
+  "default_version": "13.0.12",
+  "seafile_image_repo": "seafileltd/seafile-mc",
+  "onlyoffice_version": "8.3.3",
+  "onlyoffice_image_repo": "onlyoffice/documentserver",
+  "mariadb_image": "mariadb:10.11",
+  "redis_image": "redis:7.4-alpine",
+  "onlyoffice_postgres_image": "postgres:15",
+  "onlyoffice_rabbitmq_image": "rabbitmq:3.13",
+  "min_free_gb": 6
+}

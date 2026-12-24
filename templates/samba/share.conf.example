@@ -1,0 +1,14 @@
+# Referencyjny szablon zarządzanego udziału Samba (generowany przez backend/samba/manager.py)
+# Nigdy nie stosuje chmod 777 ani nie nadaje sudo.
+[samba]
+   path = /home/<user>/Pulpit/samba
+   browseable = yes
+   read only = no
+   guest ok = no
+   valid users = @smb-admins @smb-rw @smb-ro
+   write list = @smb-admins @smb-rw
+   read list = @smb-ro
+   admin users = @smb-admins
+   create mask = 0660
+   directory mask = 2770
+   force group = smb-rw

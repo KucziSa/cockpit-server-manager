@@ -1,0 +1,7 @@
+[Unit]
+Description=Synchronizacja publicznych adresów strony startowej
+ConditionPathExists=/var/www/server-manager/index.html
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/server-manager/backend/cli.py nginx sync

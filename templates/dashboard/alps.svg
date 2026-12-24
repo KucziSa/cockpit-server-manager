@@ -1,0 +1,53 @@
+<svg viewBox="0 0 760 1040" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1">
+ <stop stop-color="var(--zenith)"/><stop offset=".43" stop-color="var(--haze)"/><stop offset=".69" stop-color="var(--glow)"/>
+ </linearGradient>
+ <radialGradient id="halo"><stop stop-color="var(--disc)" stop-opacity=".45"/><stop offset="1" stop-color="var(--disc)" stop-opacity="0"/></radialGradient>
+ <linearGradient id="ice" x2=".28" y2="1"><stop stop-color="var(--snow)"/><stop offset="1" stop-color="var(--far)"/></linearGradient>
+ <linearGradient id="shade" x2="0" y2="1"><stop stop-color="var(--rock)"/><stop offset="1" stop-color="var(--valley)"/></linearGradient>
+ <linearGradient id="mist" x2="0" y2="1"><stop stop-color="var(--valley)" stop-opacity="0"/><stop offset=".78" stop-color="var(--haze)" stop-opacity=".72"/></linearGradient>
+ <linearGradient id="base" x2="0" y2="1"><stop stop-color="var(--near)"/><stop offset="1" stop-color="var(--ink)"/></linearGradient>
+ <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".67" numOctaves="3" stitchTiles="stitch"/></filter>
+ <path id="pine" d="M0 0l-2-36-8 3 6-14-6 2 7-17-4 2 5-15-3 1 4-16-2 2 3-19 4 22-2-3 5 18-3-3 6 18-5-3 8 18-8-4 7 15-10-5L2 0Z"/>
+ <g id="cabin">
+ <path d="M0 0v14l-11 17h11" fill="none" stroke="var(--ink)" stroke-width="3"/>
+ <path d="M-23 31h46l5 8-2 31-6 5h-40l-6-5-2-31z" fill="#fa5528"/>
+ <path d="M-22 38h11v18h-12zm15 0H7v18H-7zm18 0h11l1 18H11z" fill="var(--ink)"/>
+ <path d="M-25 34h50M-5 1l9-3" stroke="var(--ink)" stroke-width="4"/>
+ <path d="M-23 63h46" stroke="#ffe0a2" stroke-width="2"/>
+ </g>
+</defs>
+<path fill="url(#sky)" d="M0 0h760v1040H0z"/>
+<g class="stars" fill="#fff">STARS</g>
+<circle fill="url(#halo)" cx="546" cy="275" r="248"/>
+<circle fill="var(--disc)" cx="546" cy="275" r="78"/>
+<g fill="var(--snow)" opacity=".37">
+ <path d="M0 252l212 12-133-1 220 9-299-6zm760 48-242 10 101-1-290 11 431-7z"/>
+ <path d="M0 334l221-5-52 4 130 2-299 7z"/>
+</g>
+<path fill="var(--far)" d="M0 375l67 22 21-4 53 24 65-19 127 26 116-36 45 12 69-22 36 4 82-35 16 6 63-24v418H0Z"/>
+<path fill="var(--snow)" opacity=".74" d="M506 408l93-26 82-35 16 6 63-24-44 27-16 3-28 25 6-18-35 25 12-18z"/>
+<path fill="url(#shade)" d="M0 492l73-48 21 5 58-48 35 6 70-67 13 3 49-46 17 18 7 16 25 9 23 37 26 8 39 40 14-2 36 33 33-9 47 28 62 18 112 58v320H0Z"/>
+<path fill="url(#ice)" d="M0 492l73-48 21 5 58-48 35 6 70-67 13 3 49-46-9 38-18 17 5 6-27 21 4 5-23 28 11-2-54 44 31-6-34 40-136 43 57-37-44 9 90-64-54 20 24-37-55 54 3-14-45 33z"/>
+<path fill="var(--snow)" d="M319 297l17 18 7 16 25 9 23 37 26 8 39 40 14-2 36 33-43-23 2 11-49-33 10 24-50-54-9-33-19-9 5 23-19-27z"/>
+<path fill="var(--snow)" opacity=".77" d="M319 340l-40 69 44-35-16 31 18-11-60 77 19-44-31 13zm22 28 9 31 37 33-23-9 18 35-33-29-8-30-10 6zm-87-16-55 70 20-7-40 28 12-17-27 9zm-37 117-43 34 31-9-103 61z"/>
+<path fill="var(--rock)" d="M760 332l-41 35-45 10-53 54-22 4-43 25-35 4-79 62-52 12-42 26-72 24-61 66h545z"/>
+<path fill="url(#ice)" d="M760 332l-41 35-45 10-53 54-22 4-43 25-35 4-79 62 71-36-10 18 74-31-35 30 55-32 58-29 29-34-6 20 45-39-5 15 42-19z"/>
+<path fill="var(--valley)" d="M0 486l58 23 46 2 59 32 79 15 76 40 106 18 73 43 263-38v244H0z"/>
+<path fill="url(#mist)" d="M0 453h760v353H0z"/>
+<path fill="var(--mid)" d="M760 461l-98 59-42 5-54 28-74 13-21 25-92 26-55 36-119 26L0 810h760z"/>
+<path fill="var(--near)" opacity=".72" d="M0 562l81 48 53 10 75 54 66 8 68 45 199 84 218-3v232H0z"/>
+<path fill="url(#mist)" d="M0 625h760v331H0z"/>
+<path fill="var(--mid)" d="M760 648l-89 66-100 31-101 55-89 30-120 81L0 939v101h760z"/>
+<g stroke="var(--ink)" stroke-width="2" fill="none">
+ <path d="M-12 384Q358 580 780 672M-12 394Q358 590 780 682"/>
+</g>
+<use href="#cabin" transform="translate(193 493) scale(1.33)"/>
+<use href="#cabin" transform="translate(557 616) scale(.64)"/>
+<g fill="var(--near)">TREES1</g>
+<path fill="url(#base)" d="M0 688Q184 803 411 907T760 950v90H0z"/>
+<g fill="var(--ink)">TREES2</g>
+<path fill="var(--ink)" d="M0 969Q423 1030 760 767v273H0z"/>
+<path d="M0 0h760v1040H0z" filter="url(#paper)" opacity=".14" class="grain"/>
+</svg>

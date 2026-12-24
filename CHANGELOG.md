@@ -1,0 +1,34 @@
+# CHANGELOG.md — Historia zmian
+
+## 24 grudnia 2026
+
+- Zastąpiono przejścia do wcześniejszych wtyczek wbudowaną aktualizacją Compose. Instalacja aplikacji pobiera brakujący silnik Docker i Compose. Dodano portal z ilustracją gór, zegarem i listą usług.
+
+- Wtyczka rozpoznaje dwa sprawdzone warianty starszej strony. Instalator rozróżnia starą i nową pozycję w menu i normalizuje daty w archiwum.
+
+- Dodano podgląd wersji i logów zewnętrznych aplikacji Compose. Seafile i OnlyOffice pokazują tag obrazu bez odziedziczonych etykiet systemu bazowego. Podsumowanie serwera pobiera statystyki Docker raz dla obu aplikacji.
+- Dodano instalator z eksportem plików i paczki, moduł SSH oraz dzienniki aktualizowane w czasie pracy.
+- Poprawiono transport Cockpita, blokady, kontrolę dysku, ochronę istniejących danych, aktualizacje, kopie SQL i odczyt adresu Tailscale.
+- Uaktualniono szablon nowej instalacji Immich, ustawienia Seafile i OnlyOffice oraz kontrolę zgodności odzyskiwania.
+- Dodano portal, opcjonalną instalację nginx, synchronizację adresów oraz kontrolę odpowiedzi HTTP i przywracanie plików.
+- Dodano testy instalatora, ZIP, Chrome, Docker Compose i lokalnego nginx. Stan wdrożenia opisuje HANDOFF.md.
+
+Format oparty o [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/).
+
+## [1.0.0-rc1] - 2026-12-23
+
+### Dodane
+- **Etap 0**: Audyt materiałów referencyjnych, utworzenie struktury `plugin/` oraz kompletu 13 plików dokumentacji.
+- **Etap 1**: Rdzeń backendu (`backend/core/`: `errors.py`, `validation.py`, `runner.py`, `files.py`, `config.py`, `locks.py`, `jobs.py`, `wizard.py`), zunifikowany CLI `backend/cli.py`, manifest Cockpita (`Procesy`, ścisły CSP), responsywny szkielet UI i komponenty (`i18n.js`, `dom.js`, `api.js`, `modal.js`, `toast.js`, `theme.js`).
+- **Etap 2**: Moduł `backend/storage/` (`detector.py`, `guard.py`, `manager.py`, `recovery.py`) z twardą ochroną Mount Guard, zakazem automatycznego formatowania, detekcją wersji PostgreSQL/MariaDB i odzyskiwaniem po reinstalacji Debiana; moduł `backend/docker/` i wspólny `backend/apps/` z niezależnym autostartem przez dedykowane jednostki systemd.
+- **Etap 3**: Stos `stacks/immich/` (`compose.yaml`, `compose.hwaccel.yaml`, `env.example`, `versions.json`) oraz `backend/immich/manager.py` (instalacja, odzyskiwanie, VAAPI/QuickSync, bezpieczne aktualizacje, 3-trybowe odinstalowanie).
+- **Etap 4**: Stos `stacks/seafile/` (`compose.yaml`, `env.example`, `versions.json`) oraz `backend/seafile/manager.py` (jednolity reverse proxy nginx `/` + `/onlyoffice/`, integracja JWT w `seahub_settings.py`, 7-punktowa diagnostyka bez ujawniania sekretów).
+- **Etap 5**: Moduł `backend/tailscale/manager.py` (rozróżnienie demona i połączenia, stop bez wylogowania, pełny menedżer usług Tailscale Serve z ochroną zewnętrznych reguł i bramką dla Funnel).
+- **Etap 6**: Moduł `backend/samba/manager.py` (natywne `smbd`, wykrywanie XDG Pulpit/Desktop, realne role `smb-admins`/`smb-rw`/`smb-ro`/`smb-users` bez `sudo`, hasła przez `stdin`, walidacja `testparm` z rollbackiem).
+- **Etap 7**: Moduł `backend/nginx/manager.py` (strona startowa z dynamicznymi adresami LAN vs Tailscale HTTPS i `nginx -t` + rollback) oraz `backend/system/manager.py` (tryb GUI/CLI trwały i jednorazowy, przycisk zasilania przez `/etc/systemd/logind.conf.d/`, metryki i potwierdzany restart/poweroff).
+- **Etap 8**: Moduł `backend/backup/manager.py` (eksport/import konfiguracji, strumieniowe kopie z SHA-256 przystosowane do >100 GB, aktualizacja zbiorcza) oraz skrypty `scripts/{install,update,uninstall,doctor}.sh`.
+- **Etap 9**: Komplet 11 modułów UI w `cockpit/modules/` oraz pakiet testów (`tests/unit/`, `tests/security/`).
+
+### Naprawione (podczas weryfikacji testowej)
+- `backend/storage/manager.py`: `_active_containers_using_path` porównuje zarówno surowe, jak i kanonizowane (rozwiązane po symlinkach) ścieżki punktu montowania.
+- `backend/core/files.py`: zastąpiono maskę bitową `0o777` standardowym `stat.S_IMODE(existing.st_mode)`.

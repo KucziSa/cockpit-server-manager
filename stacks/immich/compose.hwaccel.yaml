@@ -1,0 +1,5 @@
+# Optional hardware acceleration override (Intel QuickSync / VAAPI via /dev/dri)
+services:
+  immich-server:
+    devices:
+      - /dev/dri:/dev/dri

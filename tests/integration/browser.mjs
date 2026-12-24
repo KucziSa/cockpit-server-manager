@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const browser=await chromium.launch({executablePath:process.env.CHROME_BINARY,headless:true});
+const cfg=JSON.parse(execFileSync('python3',['-c','import json;from backend.core.config import default_config;print(json.dumps(default_config()))']));
+const mock=(config)=>{
+  const apps=['immich','seafile'].map(app=>({...config.apps[app],app,display_name:app,storage_ok:true,install_state:'not_installed_clean',data_path:'/srv/archive/'+app}));
+  const guard={ok:true,space:{limits:{warn:80,critical:90,block:95},percent:20,level:'ok'},mount_point:'/srv/archive',mount:{uuid:'fake'},free_bytes:2e10};
+  const overview={system:{hostname:'nas',memory:{},cpu:{}},guard,apps,docker:{},tailscale:{ipv4:'100.64.10.2'},samba:{}};
+  const jobs=new Map();
+  const replies={'system/overview':{...overview.system,root_disk:{},boot_mode:{},power_button:{}},
+    'docker/containers':{docker:{},groups:{}},'samba/status':{service:{}},'diagnostics/doctor':{summary:{}},'jobs/list':{jobs:[]},'backup/list':{backups:[]},
+    'backup/updates-check':{immich:{installed:true},seafile:{installed:true},tailscale:{installed:true}},'overview/summary':overview,'apps/list':{apps},'tailscale/status':overview.tailscale,
+    'ssh/status':{installed:true,service:{active:true},socket:{},settings:{port:['22']},sessions:[],listeners:[],addresses:[],config_files:[]},
+    'nginx/status':{config:config.dashboard},'storage/list':{guard,disks:[],partitions:[{path:'/dev/sda1',fstype:'ext4',uuid:'test'}]},
+    'installation/generate':{files:{'immich/.env':'test'}},'installation/desktop':{existing:['immich']},
+    'wizard/detect':{system:overview.system,wizard:{},docker:{},storage:{guard},missing_dependencies:[]}};
+  window.calls=[];
+  window.externalStacks = () => {
+    for (const app of apps) {
+      Object.assign(app, {external:true, installed:true, install_state:'running', log_container:app.app+'-1',existing:{supported:true,channel:'tag',directory:'/test',running:true},
+        containers:[{name:app.app+'-1',running:true,image:app.app+':1',status:'running'}]});
+      Object.assign(replies['backup/updates-check'][app.app], {external:true,current:'test-version',existing:{supported:true,channel:'tag',directory:'/test',running:true},storage_ok:true});
+    }
+    replies['docker/logs']={logs:'Test zewnętrznego stosu'};
+  };
+  window.blockProject=()=>{apps[0].existing.supported=false;};
+  window.cockpit={spawn(args){
+    const key=args.slice(2,4).join('/');
+    let send;
+    const promise=new Promise(resolve=>{send=resolve;});
+    promise.input=raw=>{
+      window.calls.push([key,JSON.parse(raw)]);
+      let data=replies[key]||{};
+      if (key.endsWith('/update') || key==='backup/update-all' || key==='nginx/install') {
+        const job_id=String(window.calls.length);
+        data={job_id};
+        jobs.set(job_id,{module:args[2],action:args[3],key,job_id,reads:0});
+      }
+      if(key==='jobs/get'){
+        const job=jobs.get(args[4]);
+        const pending=job.key==='immich/update' && !job.reads++;
+        data={...job,state:pending?'running':job.key==='tailscale/update'?'error':'done',
+          percent:pending?48:100,log:job.key+(pending?' pobieranie':' dziennik')};
+      }
+      send(JSON.stringify({ok:true,data}));
+    };
+    return promise;
+  }};
+};
+try {
+  const page=await browser.newPage();
+  const errors=[];
+  page.on('pageerror',err=>{errors.push(err.message);console.error(err.message);});
+  page.on('console',msg=>{if(msg.type()==='error'){errors.push(msg.text());console.error(msg.text());}});
+  const csp=JSON.parse(await readFile('cockpit/manifest.json'))['content-security-policy'];
+  await page.route('**/*',async route=>{
+    const file=new URL(route.request().url()).pathname;
+    if(file==='/base1/cockpit.js')return route.fulfill({contentType:'text/javascript',body:'('+mock.toString()+')('+JSON.stringify(cfg)+')'});
+    if(!/^\/cockpit\/[a-z0-9_./-]+$/.test(file)) return route.abort();
+    await route.fulfill({path:'.'+file,contentType:file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html',headers:{'Content-Security-Policy':csp}});
+  });
+  page.setDefaultTimeout(4500);
+  await page.goto('http://localhost/cockpit/index.html');
+  await page.getByText('100.64.10.2',{exact:false}).first().waitFor();
+  async function visit(id) {
+    if(await page.locator('#open-sidebar').isVisible())await page.locator('#open-sidebar').click();
+    await page.locator('[data-section="'+id+'"]').click();
+    await page.waitForFunction(()=>!document.querySelector('#view-root .spinner'));
+    assert.doesNotMatch(await page.locator('#view-root').innerText(),/Nie udało się wczytać sekcji/);
+  }
+  for(const width of [1440,768,375]){
+    await page.setViewportSize({width,height:900});
+    for(const theme of ['dark','light']){
+      await page.locator('#theme-select').selectOption(theme);
+      assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+      for(const id of ['overview','wizard','apps','immich','seafile','storage','ssh','dashboard','tailscale','system','samba','diagnostics','docker','updates','installation']){
+        await visit(id);
+        const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+        assert.equal(overflow,0,id+' '+width+' '+theme+' overflow '+overflow);
+      }
+    }
+  }
+  await page.fill('input[name=email]','test@example.org');
+  await page.fill('input[name=password]','ExampleForTest12');
+  await page.getByText('Wygeneruj pliki').click();
+  await page.getByText('Utwórz katalogi na pulpicie serwera').click();
+  await page.getByText(/Nic nie zapisano/).waitFor();
+  await page.getByText('Wyczyść',{exact:true}).click();
+  assert.equal(await page.locator('input[name=password]').inputValue(),'');
+  await visit('apps');
+  await page.getByText('Zainstaluj seafile').click();
+  await page.fill('[name=admin_email]','test@example.org');
+  await page.fill('[name=admin_password]','ExampleForTest12');
+  await page.fill('[name=port]','8181');
+  await page.locator('#dialog-foot [type=submit]').click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='seafile/install' && v.port===8181 && v.admin_email==='test@example.org'));
+  assert.equal(await page.locator('[name=admin_password]').count(),0);
+  await visit('dashboard');
+  await page.locator('#view-root input[type=text]').first().fill('Mój NAS');
+  await page.locator('.home-preview').getByText(/Mój NAS/).waitFor();
+  await page.getByText('+ Dodaj usługę',{exact:true}).click();
+  await page.locator('.dashboard-items input[type=text]').first().fill('Dokumenty');
+  await page.locator('.home-preview').getByText('Dokumenty',{exact:true}).waitFor();
+  await page.getByText('Zainstaluj nginx i stronę').click();
+  await page.getByText('Pobierz i zainstaluj').click();
+  await page.getByText('nginx/install dziennik').waitFor();
+  await visit('system');
+  await page.getByText('Zapisz domyślny tryb').click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='system/boot-set' && v.mode==='multi-user' && v.scope==='default'));
+  await visit('updates');
+  for(const [name,key] of [['Immich','immich/update'],['Seafile','seafile/update'],['Tailscale','tailscale/update'],['wszystkie aplikacje','backup/update-all']]){
+    const button=page.getByRole('button',{name:'Aktualizuj '+name,exact:true});
+    await button.click();
+    if(key==='backup/update-all') await page.getByText('Aktualizuj wszystko',{exact:true}).click();
+    if(key==='immich/update'){
+      await page.getByText(key+' pobieranie').waitFor();
+      await button.click();
+    }
+    const box=page.locator('.job-console').filter({hasText:key+' dziennik'});
+    await box.waitFor();
+    assert.match(await box.innerText(),key==='tailscale/update'?/Błąd/:/Gotowe/);
+    assert.equal(await page.evaluate(k=>window.calls.filter(([id])=>id===k).length,key),1);
+    await box.getByText('Zamknij dziennik').click();
+  }
+  await page.evaluate(()=>window.externalStacks());
+  for(const [id,other] of [['immich','seafile'],['seafile','immich']]){
+    await visit(id);
+    assert.equal(await page.locator('#view-root .app-update-guide').count(),1);
+    assert.equal(await page.locator('#view-root a[href^="/"]').count(),0);
+    const update=page.getByRole('button',{name:id==='immich'?'Aktualizuj Immich':'Aktualizuj Seafile',exact:true});
+    await update.click();
+    await page.getByText('Pobierz i aktualizuj',{exact:true}).click();
+    await page.waitForFunction(k=>window.calls.some(([key,v])=>key===k+'/update' && v.existing && v.confirmed),id);
+    const dialog=page.locator('.job-console').filter({hasText:id+'/update dziennik'});
+    await dialog.getByText('Zamknij dziennik').click();
+    assert.equal(await page.locator('#view-root tbody td').first().innerText(),id+'-1');
+    assert.doesNotMatch(await page.locator('#view-root').innerText(),new RegExp(other+'-1'));
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+    await page.locator('#view-root tbody button').first().click();
+    await page.getByText('Test zewnętrznego stosu',{exact:true}).waitFor();
+    await page.keyboard.press('Escape');
+  }
+  await visit('apps');
+  assert.equal(await page.getByText('Logi',{exact:true}).count(),2);
+  await page.getByText('Logi',{exact:true}).first().click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='docker/logs' && v.name==='immich-1'));
+  await page.keyboard.press('Escape');
+  await visit('updates');
+  assert.equal(await page.getByText('Docker Compose',{exact:true}).count(),2);
+  assert.equal(await page.getByText('Aktualizuj Immich',{exact:true}).count(),1);
+  await page.getByText('Aktualizuj Seafile',{exact:true}).click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>window.calls.filter(([k,v])=>k==='seafile/update' && v.existing).length),1);
+  await page.getByText('Aktualizuj wszystkie aplikacje',{exact:true}).click();
+  await page.getByText('Aktualizuj wszystko',{exact:true}).click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='backup/update-all' && v.existing?.length===2));
+  await page.evaluate(()=>window.blockProject());
+  await visit('immich');
+  assert.equal(await page.getByText('Aktualizuj Immich',{exact:true}).isDisabled(),true);
+  assert.deepEqual(errors,[]);
+  console.log('PASS Chrome: 15 sections x 3 widths x 2 themes, forms, collision, update buttons, task logs, nginx, preview, CSP');
+} finally {await browser.close();}

@@ -1,0 +1,29 @@
+# Przekazanie prac z 24 grudnia 2026
+
+## Wykonane prace
+
+Karty Immich i Seafile oraz tabela aktualizacji używają wewnętrznych zadań. Dodano backend/apps/existing.py, tests/unit/test_existing_updates.py i templates/dashboard/alps.svg. Zmieniono CLI, moduły Docker, Immich, nginx i kopii zapasowych, frontend, portal oraz testy. Weryfikacja na Debianie rozpoznała oba projekty. Nie aktualizowano działających aplikacji ani baz. Następna próba obejmuje pobieranie pakietów na czystym Debianie i sprawdzanie odtwarzania na kopii danych.
+
+Kontynuacja projektu Gemini na bazie `c027fb0` wraz z zastanymi zmianami w konfiguracji, obsłudze procesów, lokalizacjach i testach. Usunięto przyczyny zawieszania odczytów i powtórnego blokowania zadań. Dodano konsole z postępem, konfigurator instalacji, obsługę SSH, kontrolę dysku i nową stronę startową z instalacją nginx. Sprawdzono starszą stronę i wtyczki z katalogów sąsiednich bez zapisu w tych katalogach.
+
+## Pliki nowe i zmienione
+
+- Nowe moduły obejmują `backend/ssh/`, `backend/core/bundle.py`, `backend/nginx/registry.py`, `cockpit/modules/{installation,ssh}.js`, `cockpit/components/{forms,zip}.js`, `templates/dashboard/portal.css`, `templates/systemd/server-manager-links.*` i `scripts/package.py`.
+- Zmiany obejmują `backend/cli.py`, rdzeń i moduły aplikacji, kontenerów, kopii, sieci, dysków i usług. Wykorzystano domyślne ścieżki z `backend/core/locations.py`. Zmieniono też widoki, style, stosy Compose, wzory nginx i systemd oraz skrypty cyklu życia.
+- Testy obejmują `tests/unit/test_safety_workflows.py`, `tests/integration/`, dotychczasowe testy Python i JS oraz pomocnicze klasy symulujące system. Dokumentację zaktualizowano w katalogu głównym i `docs/RECOVERY.md`.
+- Wynik skryptu pakowania trafia do `dist/server-manager.tar.gz`. Zrzuty strony w `dist/portal-*.png` są lokalnymi podglądami.
+
+## Decyzje
+
+Dysk danych pozostaje oddzielny i wymaga potwierdzonego UUID. Zmiana podstawowego dysku przy zainstalowanych aplikacjach wymaga migracji. Projekt nie przejmuje obcych kontenerów. Przełączenie poprzedniej strony wymaga potwierdzenia i zgodności pliku z oryginałem. Konfigurator eksportuje osobny zestaw sekretów dla nowej maszyny.
+
+## Testy i wyniki
+
+- PASS dla 53 testów Python, 5 testów Node, kontroli Bash i JS oraz testów lokalnych opisanych w TESTING.md.
+- PASS dla eksportu 13 plików ZIP, dwóch symulowanych instalacji z prawdziwym Compose, testu składni nginx 1.28.0 i odpowiedzi serwera na 127.0.0.1.
+- Przed poprawkami wykryto podwójną nazwę hosta nginx, chwilowo niski kontrast po zmianie motywu oraz błąd testu ścieżek macOS. Ponowne próby po poprawkach przeszły. Na Debianie wykryto odziedziczone etykiety Ubuntu w obrazach Seafile i OnlyOffice. Dodano test odczytu tagów i poprawiono moduł Docker.
+- PASS dla SSH oraz odczytu HTTP z usług na Debianie 13.7. Sprawdzono integralność kopii poprzedniego panelu i strony. Wdrożono wtyczkę i portal na porcie 80. Po przypisaniu UUID w konfiguracji wtyczki diagnostyka przeszła 7/7 kontroli, a fstab i oba proxy pozostały bez zmian. Szczegóły serwera pozostają poza paczką.
+
+## Pozostałe problemy i punkt startowy
+
+Przeczytaj KNOWN_ISSUES.md. Rozpocznij od testu rozpakowanego pakietu na czystej maszynie Debian 13 z dwoma dyskami i konsolą awaryjną. Sprawdź najpierw instalację, świeże konta i edycję dokumentu. Następnie przetestuj aktualizacje w obu stanach działania, powrót po restarcie i odzyskanie z kopii. Porównaj aktywne witryny nginx, konfigurację Compose i UUID przed zmianą istniejącej maszyny. Zmiany na Lenovo wymagają zgody właściciela.

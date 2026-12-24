@@ -1,0 +1,20 @@
+[Unit]
+Description=Server Manager — {{DISPLAY_NAME}} Docker Compose Stack
+Documentation=file:///usr/local/lib/server-manager/ARCHITECTURE.md
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+RequiresMountsFor={{MOUNT_POINT}}
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory={{STACK_DIR}}
+ExecStartPre=/usr/bin/python3 {{CLI_PATH}} storage verify-guard --app {{APP_ID}}
+ExecStart=/usr/bin/docker compose --project-directory {{STACK_DIR}} --project-name {{PROJECT_NAME}} {{COMPOSE_ARGS}} up -d --no-build --pull never --wait --wait-timeout 240
+ExecStop=/usr/bin/docker compose --project-directory {{STACK_DIR}} --project-name {{PROJECT_NAME}} {{COMPOSE_ARGS}} stop
+TimeoutStartSec=360
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

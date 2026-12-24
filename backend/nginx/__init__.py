@@ -1,0 +1,1 @@
+"""Nginx dashboard module package."""

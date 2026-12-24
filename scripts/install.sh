@@ -31,6 +31,7 @@ MISSING_PKGS=()
 command -v python3 >/dev/null 2>&1 || MISSING_PKGS+=(python3)
 [[ -d /usr/share/cockpit/base1 ]] || MISSING_PKGS+=(cockpit)
 command -v curl >/dev/null 2>&1 || MISSING_PKGS+=(curl ca-certificates)
+command -v ethtool >/dev/null 2>&1 || MISSING_PKGS+=(ethtool)
 command -v smartctl >/dev/null 2>&1 || MISSING_PKGS+=(smartmontools)
 command -v ss >/dev/null 2>&1 || MISSING_PKGS+=(iproute2)
 # nginx is optional. The dashboard checks port 80 before requesting it through APT.
@@ -74,6 +75,7 @@ chmod -R go-w "${LIB_DST}"
 chmod 755 "${LIB_DST}/backend/cli.py"
 install -m 644 "${PLUGIN_SRC}/ARCHITECTURE.md" "${LIB_DST}/"
 install -m 644 "${LIB_DST}"/templates/systemd/server-manager-links.{service,timer} /etc/systemd/system/
+install -m 644 "${LIB_DST}"/templates/systemd/server-manager-power.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now server-manager-links.timer
 

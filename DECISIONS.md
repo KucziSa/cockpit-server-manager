@@ -1,5 +1,9 @@
 # DECISIONS.md — Rejestr decyzji architektonicznych (ADR)
 
+## v0.2.0 — Zasilanie i czas
+
+Plan w /etc/server-manager/power.json jest oddzielony od importu konfiguracji. Timer systemd sprawdza aktualną minutę w strefie serwera, odnawia jednorazowy alarm rtc0 i przywraca ustawienie ethtool według MAC. Nie używa Persistent ani nadrabiania wyłączeń. Status i własny termin RTC zapisuje w /var/lib/server-manager/power-state.json.
+
 ## ADR-001: Python 3 (stdlib only) jako backend bez zewnętrznego demona HTTP
 - **Status**: Przyjęta
 - **Kontekst**: Wtyczka ma działać na świeżym Debianie 13 (x86_64) i nie wymagać budowania ani utrzymywania dodatkowego serwera API jako `root`.

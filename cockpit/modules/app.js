@@ -1,5 +1,5 @@
 /**
- * Główny router i kontroler aplikacji Cockpit „Procesy” (15 sekcji).
+ * Główny router i kontroler aplikacji Cockpit „Procesy” (16 sekcji).
  */
 import { callBackend, pollJob } from '../components/api.js';
 import { clear, el } from '../components/dom.js';
@@ -17,6 +17,7 @@ import { renderDocker } from './docker.js';
 import { renderOverview } from './overview.js';
 import { renderSamba } from './samba.js';
 import { renderStorage } from './storage.js';
+import { renderPower } from './power.js';
 import { renderSystem } from './system.js';
 import { renderTailscale } from './tailscale.js';
 import { renderUpdates } from './updates.js';
@@ -35,6 +36,7 @@ export const SECTIONS = [
   { id: 'tailscale', icon: '◈', render: renderTailscale },
   { id: 'ssh', icon: '⌘', render: renderSSH },
   { id: 'dashboard', icon: '⌂', render: renderDashboard },
+  { id: 'power', icon: '◷', render: renderPower },
   { id: 'system', icon: '⚙', render: renderSystem },
   { id: 'updates', icon: '↻', render: renderUpdates },
   { id: 'diagnostics', icon: '⚑', render: renderDiagnostics },

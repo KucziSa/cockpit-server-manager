@@ -1,5 +1,9 @@
 # Ograniczenia wersji z 24 grudnia 2026
 
+## v0.2.0 — Zasilanie i czas
+
+Jeden termin startu i jeden termin wyłączenia z niezależnym wyborem dni. Start wymaga działającego rtc0 w UTC, obsługi S5 i zasilania. Sterownik Ethernet musi obsługiwać Magic Packet. Panel nie zmienia firmware, SecureOn ani ustawień czasu. Plan chroni zadania wtyczki. Zewnętrzne programy, profile sieci i BIOS mogą zmienić zachowanie przy wyłączeniu.
+
 1. Na Macu wykonano testy bez działającego silnika Docker i bez docelowego systemd. Testy serwisów symulują polecenia systemowe. Sprawdzenie działającego proxy na Debianie nie obejmowało aktualizacji kontenerów.
 2. Automatyczna obsługa danych obejmuje jeden zweryfikowany dysk. Brakuje pełnych migracji wielodyskowych, wznawiania transferu i niezależnego przenoszenia każdej bazy. Progi dotyczą głównego dysku danych. Własne wpisy w `locations.overrides` nie przełączają stosów.
 3. Nie należy wymuszać ponownej instalacji przy niezgodnych wersjach, niepełnych katalogach lub obcych kontenerach. Import JSON nie zatwierdza dysku. Wykrycie starych usług nie przenosi ich pod kontrolę wtyczki.

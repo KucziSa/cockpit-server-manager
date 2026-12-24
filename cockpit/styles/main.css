@@ -234,3 +234,29 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(
   padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-hover);
 }
 .app-update-guide span { color: var(--text-muted); }
+
+/* Weekly schedule and Ethernet wake-up */
+.power-events {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px}
+.power-event,.power-nic {display:grid;gap:12px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-elevated);min-width:0}
+.power-event .card-head,.power-nic .card-head {align-items:center}
+.power-switch {margin:0;appearance:none;width:42px;height:24px;padding:3px;border-radius:20px;background:var(--text-muted);cursor:pointer}
+.power-switch:checked {background:var(--primary)}
+.power-switch:disabled {opacity:.5;cursor:default}
+.power-switch::before {content:'';display:block;width:18px;height:18px;border-radius:50%;background:white}
+.power-switch:checked::before {transform:translateX(18px)}
+.power-fields {border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px}
+.power-fields:disabled {opacity:.6}
+.power-fields input[type=time] {color:var(--text);color-scheme:inherit;background:var(--bg-input);border:1px solid var(--border-strong);border-radius:10px;font:inherit;font-size:1.75rem;font-weight:600;letter-spacing:.02em;padding:6px 12px;width:100%;min-width:0}
+.power-days {display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.power-days label {position:relative}
+.power-days input {position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.power-days span {display:block;text-align:center;padding:10px 0;font-weight:600;font-size:.81rem;border:1px solid var(--border-strong);border-radius:8px}
+.power-days input:checked + span {background:var(--primary);color:white;border-color:transparent}
+.power-days input:focus-visible + span {outline:2px solid var(--text);outline-offset:1px}
+.power-guide summary {color:var(--primary);cursor:pointer;font-weight:600}
+.power-guide ol {padding-left:22px;line-height:1.55}
+.power-guide li {margin-top:10px}
+.power-command {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--bg-input);border-radius:8px;padding:10px;margin:6px 0}
+.power-command code {overflow-wrap:anywhere;min-width:0}
+:root[data-theme="dark"] .power-fields {color-scheme:dark}
+:root[data-theme="light"] .power-fields {color-scheme:light}

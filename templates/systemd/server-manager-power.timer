@@ -1,0 +1,11 @@
+[Unit]
+Description=Procesy - harmonogram zasilania
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+OnBootSec=20s
+AccuracySec=1s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

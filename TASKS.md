@@ -1,5 +1,10 @@
 # Zadania po przeglądzie z 24 grudnia 2026
 
+## v0.2.0 — Zasilanie i czas
+
+- [x] Harmonogram tygodniowy, obsługa RTC, Wake on LAN i instrukcja.
+- [ ] Sprawdzić rzeczywiste wybudzenie z S5 i zachowanie po restarcie na maszynie z fizycznym dostępem.
+
 ## Wykonane lokalnie
 
 - [x] Aktualizacja Immich, Seafile i OnlyOffice z własnymi dziennikami bez innych pakietów Cockpita. Automatyczna instalacja Docker i Compose. Nowy portal z pejzażem dziennym i nocnym.

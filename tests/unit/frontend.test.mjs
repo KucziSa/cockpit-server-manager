@@ -11,12 +11,12 @@ import { SECTIONS } from '../../cockpit/modules/app.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pluginRoot = path.resolve(__dirname, '../..');
 
-test('all 15 navigation sections exist and have Polish translations', () => {
-  assert.equal(SECTIONS.length, 15);
+test('all 16 navigation sections exist and have Polish translations', () => {
+  assert.equal(SECTIONS.length, 16);
   const ids = SECTIONS.map((s) => s.id);
   for (const required of [
     'overview', 'installation', 'wizard', 'storage', 'apps', 'immich', 'seafile', 'docker',
-    'samba', 'tailscale', 'ssh', 'dashboard', 'system', 'updates', 'diagnostics',
+    'samba', 'tailscale', 'ssh', 'dashboard', 'power', 'system', 'updates', 'diagnostics',
   ]) {
     assert.ok(ids.includes(required), `Missing section: ${required}`);
     const title = t(`sections.${required}.title`);

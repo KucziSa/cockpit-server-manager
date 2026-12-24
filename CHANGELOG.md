@@ -1,5 +1,9 @@
 # CHANGELOG.md — Historia zmian
 
+## v0.2.0 — Zasilanie i czas
+
+Dodano zakładkę Zasilanie i czas z tygodniowym planem startu i wyłączenia, ochroną alarmu RTC, przełącznikiem Wake on LAN i instrukcją dla drugiego urządzenia.
+
 ## 24 grudnia 2026
 
 - Zastąpiono przejścia do wcześniejszych wtyczek wbudowaną aktualizacją Compose. Instalacja aplikacji pobiera brakujący silnik Docker i Compose. Dodano portal z ilustracją gór, zegarem i listą usług.

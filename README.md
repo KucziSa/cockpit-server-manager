@@ -80,6 +80,25 @@ Paczka zawiera szablony Compose. Przy pierwszej instalacji Immich lub Seafile na
 
 **Uwaga** ZIP generowany w zakładce **Instalacja** zawiera konfigurację aplikacji i jawne hasła. Nie służy do instalacji wtyczki. Każde generowanie tworzy nowe sekrety. Zachowaj osobną prywatną kopię rzeczywistych plików .env.
 
+## Zasilanie i czas
+
+Otwórz **Procesy → Zasilanie i czas**. Harmonogram jest domyślnie wyłączony. Panel pokazuje czas i strefę serwera. Przed ustawieniem planu sprawdź datę i synchronizację w przeglądzie Cockpita.
+
+1. W sekcji **Włączanie** wybierz godzinę i dni tygodnia, np. 07:00 od poniedziałku do piątku. Kliknij **Zapisz harmonogram** i potwierdź. Sprawdź datę alarmu RTC w panelu.
+2. Pierwszą próbę wykonaj przy serwerze. Ustaw sam start za 10 minut, zamknij bezpiecznie aplikacje i wyłącz system, pozostawiając zasilanie. [Start po całkowitym wyłączeniu (S5)](https://man7.org/linux/man-pages/man8/rtcwake.8.html) zależy od BIOS/UEFI i sprzętu. Gdy serwer nie wystartuje, użyj przycisku zasilania i sprawdź opcje RTC w BIOS/UEFI.
+3. Po udanej próbie ustaw docelowe **Włączanie** i **Wyłączanie**. Dni wyłączenia wybierasz osobno. Po północy wybierz dzień następny. Zostaw co najmniej 5 minut na zamknięcie. Wyłączenie bez zaplanowanego startu wymaga później ręcznego włączenia lub Wake on LAN.
+4. Aby zatrzymać plan, wyłącz oba przełączniki i zapisz. Wyłączenie planu usuwa własny alarm wtyczki. Alarmy innych programów pozostają bez zmian.
+
+Timer systemd działa również po zamknięciu przeglądarki. Pomija spóźnione wyłączenia, pierwsze 5 minut od rozruchu, zadania wtyczki, próbę SSH i wyłączenie bez potwierdzonego alarmu, gdy zaplanowano start. Zakończ wcześniej inne prace na serwerze. W czasie zmiany zegara brakująca godzina jest pomijana, a powtórzona wykonywana tylko raz.
+
+### Jak uruchomić serwer przez Wake on LAN
+
+1. Podłącz serwer przewodem Ethernet i pozostaw pod zasilaniem. W BIOS/UEFI sprawdź Wake on LAN, Power On by PCI-E oraz oszczędzanie energii ErP. Nazwy zależą od modelu.
+2. W **Zasilanie i czas → Wake on LAN** włącz przełącznik odpowiedniej karty. Zmiana zapisuje tryb karty i przywraca go po restarcie. Jeśli po aktualizacji brakuje narzędzia, wykonaj `sudo apt-get install ethtool` w terminalu Cockpita.
+3. Rozwiń **Jak włączyć serwer przez Wake on LAN?** i skopiuj gotowe polecenie na drugi komputer przed wyłączeniem serwera.
+4. Na Macu z Homebrew wykonaj raz [`brew install wakeonlan`](https://formulae.brew.sh/formula/wakeonlan), a na drugim Debianie `sudo apt install wakeonlan`. Po wyłączeniu serwera użyj w tej samej sieci lokalnej skopiowanego polecenia [wakeonlan](https://manpages.debian.org/trixie/wakeonlan/wakeonlan.1.en.html). Zawiera adres rozgłoszeniowy i MAC konkretnej karty.
+5. Na telefonie w tej samej sieci Wi-Fi wpisz w aplikacji Wake on LAN podany w panelu MAC, adres rozgłoszeniowy i port UDP 9. Wyślij Magic Packet. Poza domem potrzebujesz włączonego urządzenia w domowej sieci, które wyśle pakiet.
+
 ## Aktualizacja, diagnostyka i odinstalowanie wtyczki
 
 Aby zaktualizować **samą wtyczkę Procesy**, skopiuj [blok instalacyjny](#blok-instalacyjny) i przed uruchomieniem zamień w nim `sudo bash scripts/install.sh` na `sudo bash scripts/update.sh`. Po zakończeniu zaloguj się ponownie do Cockpita. Aktualizacja wtyczki zachowuje konfigurację i wersje aplikacji.

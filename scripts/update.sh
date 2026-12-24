@@ -41,6 +41,7 @@ chmod -R go-w "${LIB_DST}"
 chmod 755 "${LIB_DST}/backend/cli.py"
 install -m 644 "${PLUGIN_SRC}/ARCHITECTURE.md" "${LIB_DST}/"
 install -m 644 "${LIB_DST}"/templates/systemd/server-manager-links.{service,timer} /etc/systemd/system/
+install -m 644 "${LIB_DST}"/templates/systemd/server-manager-power.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now server-manager-links.timer
 

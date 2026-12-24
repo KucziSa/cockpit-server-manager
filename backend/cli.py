@@ -52,6 +52,7 @@ from backend.storage.detector import detect_storage
 from backend.storage.guard import verify_mount_guard
 from backend.storage.manager import mount_existing_partition, prepare_new_disk, probe_device_readonly, unmount_partition
 from backend.storage.recovery import analyze_recovery_state, restore_portable_settings
+from backend.system import power
 from backend.system.manager import (
     get_boot_mode,
     get_power_button_config,
@@ -382,6 +383,16 @@ def dispatch(
             return get_dashboard_status(r)
         if action == "save":
             return save_dashboard_config(r, data)
+
+    if module == "power":
+        if action == "status":
+            return power.show(r)
+        if action in ("schedule", "wol"):
+            return power.save(r, action, data)
+        if action == "tick":
+            return power.tick(r)
+        if action == "uninstall":
+            return power.uninstall()
 
     # System
     if module == "system":

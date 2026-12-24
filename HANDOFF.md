@@ -1,5 +1,9 @@
 # Przekazanie prac z 24 grudnia 2026
 
+## v0.2.0 — Zasilanie i czas
+
+Wykonano panel Zasilanie i czas. Dodano backend/system/power.py, cockpit/modules/power.js, jednostki server-manager-power i tests/unit/test_power.py. Zmieniono CLI, menu, tłumaczenia, CSS, skrypty instalacyjne, testy i dokumentację. Decyzje i ograniczenia opisują DECISIONS oraz KNOWN_ISSUES. Przeszło 67 testów Python, 5 Node i test Chrome z symulacją. Kolejny krok to próba S5 z fizycznym dostępem i zgodą właściciela. Nie ustawiaj planu testowego na serwerze produkcyjnym.
+
 ## Wykonane prace
 
 Karty Immich i Seafile oraz tabela aktualizacji używają wewnętrznych zadań. Dodano backend/apps/existing.py, tests/unit/test_existing_updates.py i templates/dashboard/alps.svg. Zmieniono CLI, moduły Docker, Immich, nginx i kopii zapasowych, frontend, portal oraz testy. Weryfikacja na Debianie rozpoznała oba projekty. Nie aktualizowano działających aplikacji ani baz. Następna próba obejmuje pobieranie pakietów na czystym Debianie i sprawdzanie odtwarzania na kopii danych.

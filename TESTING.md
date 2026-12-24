@@ -1,5 +1,9 @@
 # TESTING.md — Strategia testowania, wyniki i procedury
 
+## v0.2.0 — Zasilanie i czas
+
+67 testów Pythona i 5 testów Node. Testy power.py korzystają z plików tymczasowych i symulacji sterownika oraz systemctl. Chrome z symulacją Cockpita obejmuje 16 sekcji, formularz, anulowanie zmiany WoL i potwierdzenie harmonogramu. Test ręczny S5 i sprzętowego WoL pozostaje do wykonania zgodnie z README.
+
 ## Weryfikacja lokalna 24 grudnia 2026
 
 Chrome sprawdza bezpośrednie zadania aktualizacji pojedynczej i zbiorczej, anulowanie, obsługę logów oraz blokadę nieznanego projektu. Dla obu wcześniejszych projektów sprawdzono na Debianie UUID, montowania i zgodność docker compose config przez verify-update. Pobieranie i odtwarzanie kontenerów oraz instalację APT testowano z symulowanym wykonawcą.

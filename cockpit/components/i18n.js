@@ -16,6 +16,7 @@ const LOCALES = {
       tailscale: { title: 'Tailscale', subtitle: 'Prywatna sieć tailnet, MagicDNS oraz menedżer usług Tailscale Serve.' },
       ssh: { title: 'SSH', subtitle: 'Dostęp do serwera, porty, połączenia i dziennik OpenSSH.' },
       dashboard: { title: 'Strona startowa nginx', subtitle: 'Konfigurator strony powitalnej z dynamicznymi adresami LAN i Tailscale.' },
+      power: { title: 'Zasilanie i czas', subtitle: 'Harmonogram włączania i wyłączania serwera oraz Wake on LAN.' },
       system: { title: 'Ustawienia systemowe', subtitle: 'Tryb uruchamiania GUI/CLI, przycisk zasilania oraz informacje o hoście.' },
       updates: { title: 'Aktualizacje i kopie zapasowe', subtitle: 'Bezpieczne aktualizacje aplikacji oraz strumieniowe kopie zapasowe >100 GB.' },
       diagnostics: { title: 'Diagnostyka i logi', subtitle: 'Kompleksowy test zdrowia systemu, integracja OnlyOffice i dziennik zadań.' },

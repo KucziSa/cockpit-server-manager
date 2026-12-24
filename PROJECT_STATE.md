@@ -1,5 +1,9 @@
 # Stan projektu 24 grudnia 2026
 
+## v0.2.0 — Zasilanie i czas
+
+Panel zawiera 16 widoków. Harmonogram i ustawienia kart zaczynają działać po potwierdzeniu w Zasilanie i czas. Nowe instalacje pobierają ethtool.
+
 Wersja do prób na Debianie 13. Zmiany dotyczą nowego pakietu Cockpita `server-manager` w katalogu `plugin/`. Pakiet działa samodzielnie, włącznie z aktualizacją rozpoznanych projektów Compose. Zachowano pliki poprzedniej strony po przełączeniu nginx. Wdrożono panel i portal na Debianie 13.7. Sprawdzono dotychczasowe witryny nginx, kontenery, SMART i identyfikator dysku danych. Obie dotychczasowe instalacje przeszły kontrolę verify-update bez zmiany obrazów.
 
 | Obszar | Działa w testach lokalnych | Wymaga próby na Debianie |

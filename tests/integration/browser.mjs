@@ -10,6 +10,9 @@ const mock=(config)=>{
   const overview={system:{hostname:'nas',memory:{},cpu:{}},guard,apps,docker:{},tailscale:{ipv4:'100.64.10.2'},samba:{}};
   const jobs=new Map();
   const replies={'system/overview':{...overview.system,root_disk:{},boot_mode:{},power_button:{}},
+    'power/status':{plan:{wake:{enabled:false,time:'07:00',days:[0,1,2,3,4,5,6]},off:{enabled:false,time:'23:00',days:[0,1,2,3,4,5,6]}},
+      zone:'Europe/Warsaw',now:'01.01.2027 18:47:01',synced:false,ethtool:true,next:{},wol:{},
+      cards:[{name:'enp1s0',enabled:true,supported:true,mac:'02:00:00:00:00:11',broadcast:'192.0.2.255',link:true}]},
     'docker/containers':{docker:{},groups:{}},'samba/status':{service:{}},'diagnostics/doctor':{summary:{}},'jobs/list':{jobs:[]},'backup/list':{backups:[]},
     'backup/updates-check':{immich:{installed:true},seafile:{installed:true},tailscale:{installed:true}},'overview/summary':overview,'apps/list':{apps},'tailscale/status':overview.tailscale,
     'ssh/status':{installed:true,service:{active:true},socket:{},settings:{port:['22']},sessions:[],listeners:[],addresses:[],config_files:[]},
@@ -75,7 +78,7 @@ try {
     for(const theme of ['dark','light']){
       await page.locator('#theme-select').selectOption(theme);
       assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
-      for(const id of ['overview','wizard','apps','immich','seafile','storage','ssh','dashboard','tailscale','system','samba','diagnostics','docker','updates','installation']){
+      for(const id of ['overview','wizard','apps','immich','seafile','storage','ssh','dashboard','tailscale','power','system','samba','diagnostics','docker','updates','installation']){
         await visit(id);
         const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         assert.equal(overflow,0,id+' '+width+' '+theme+' overflow '+overflow);
@@ -159,6 +162,25 @@ try {
   await page.evaluate(()=>window.blockProject());
   await visit('immich');
   assert.equal(await page.getByText('Aktualizuj Immich',{exact:true}).isDisabled(),true);
+  await visit('power');
+  await page.getByText('Jak włączyć serwer przez Wake on LAN?').click();
+  await page.getByText('wakeonlan -i 192.0.2.255 -p 9 02:00:00:00:00:11').waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+  const wol=page.getByRole('switch',{name:/Wake on LAN/});
+  await wol.click();
+  await page.keyboard.press('Escape');
+  assert.equal(await wol.isChecked(),true);
+  assert.equal(await page.evaluate(()=>window.calls.some(([k])=>k==='power/wol')),false);
+  await wol.click();
+  await page.locator('#dialog-foot').getByText('Wyłącz',{exact:true}).click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='power/wol' && v.enabled===false && v.confirmed));
+  await page.getByRole('switch',{name:'Włączanie',exact:true}).click();
+  await page.locator('input[type=time]').first().fill('06:35');
+  await page.getByText('Pon. – pt.').first().click();
+  await page.getByRole('switch',{name:'Wyłączanie',exact:true}).click();
+  await page.getByText('Zapisz harmonogram').click();
+  await page.getByText('Zapisz plan',{exact:true}).click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='power/schedule' && v.confirmed && v.plan.wake.days.length===5 && v.plan.wake.time==='06:35' && v.plan.off.enabled));
   assert.deepEqual(errors,[]);
-  console.log('PASS Chrome: 15 sections x 3 widths x 2 themes, forms, collision, update buttons, task logs, nginx, preview, CSP');
+  console.log('PASS Chrome: 16 sections x 3 widths x 2 themes, forms, collision, update buttons, task logs, nginx, preview, CSP');
 } finally {await browser.close();}

@@ -109,7 +109,7 @@ async function updateSidebarGuardPill() {
     if (hostEl && res.system?.hostname) hostEl.textContent = res.system.hostname;
     if (res.guard?.ok) {
       pillEl.className = 'pill pill-ok';
-      pillEl.textContent = "● " + res.guard.mount_point + " OK";
+      pillEl.textContent = res.guard.mode==="system" ? "● Dysk systemowy OK" : "● " + res.guard.mount_point + " OK";
     } else {
       pillEl.className = 'pill pill-danger';
       pillEl.textContent = `● Brak dysku danych`;

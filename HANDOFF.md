@@ -1,5 +1,9 @@
 # Przekazanie prac z 25 grudnia 2026
 
+## v0.4.0 — Dysk systemowy i usuwanie aplikacji
+
+Dodano backend/apps/cleanup.py, cockpit/components/data-disk.js i tests/unit/test_system_data.py. Zmieniono CLI, kontrolę dysku, odinstalowanie, widoki aplikacji, instrukcje, testy i zapas miejsca na migrację Immich. Używany jest wspólny dysk i osobna operacja remove_app. PASS dla 85 testów Pythona, 6 Node, Bash, Chrome, obu konfiguracji Compose i 18 testów na Debianie z symulacją usług. Następny krok to instalacja i odtworzenie na izolowanej maszynie z próbnymi danymi. Nie przeprowadzano migracji działających aplikacji ani fizycznego kopiowania bibliotek.
+
 ## v0.3.0 — Konfigurator i migracja Immich
 
 Wykonano formularz, import i prywatny ZIP, walidację połączenia przy odzyskiwaniu oraz plan migracji i dwa zadania. Dodano backend/immich/{settings,migration}.py, cockpit/modules/immich.js oraz tests/unit/test_immich_wizard.py. Zmieniono CLI, obsługę zadań, moduły aplikacji, dysku, kopii, formularze, style, testy i dokumentację. Decyzją projektową v4 pozostawia PostgreSQL 14 do osobnej operacji. PASS lokalnie dla 77 testów Pythona, 6 Node, Chrome z symulacją Cockpita, Compose i składni Bash. Nie uruchomiono silnika Docker ani usług Debiana. Następny krok to migracja na izolowanej kopii według README, w tym test przywracania po awarii. Nie instalowano tego wydania na serwerze.

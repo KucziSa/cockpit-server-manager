@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 from typing import Any
 
-from ..core.config import get_backup_dir, load_config, save_config, sync_portable_manifest
+from ..core.config import default_config, get_config_dir, get_backup_dir, load_config, save_config, sync_portable_manifest
 from ..core.errors import ConflictError, SecurityError, ValidationError
 from ..core.files import atomic_write_text, backup_file
 from ..core.locations import default_locations
@@ -16,7 +16,7 @@ from ..core.locks import operation_lock
 from ..core.runner import CommandRunner
 from ..core.validation import validate_abs_path, validate_device_path, validate_label, validate_uuid
 from .detector import INCOMPATIBLE_DB_FS, SPECIAL_FS_TYPES, detect_storage, parse_fstab
-from .guard import inspect_mountpoint
+from .guard import SYSTEM_DATA, inspect_mountpoint, system_disk_info
 
 ALLOWED_FORMAT_FS = {"ext4", "xfs", "btrfs"}
 
@@ -195,6 +195,56 @@ def inspect_data_directory(root: Path) -> dict[str, Any]:
     }
 
 
+def check_storage_switch(runner, cfg):
+    """Prevent re-pointing systemd, Compose or stopped containers to another disk."""
+    for name in ("immich","seafile"):
+        stack = get_config_dir()/"stacks"/name
+        if (cfg["apps"][name].get("installed") or (stack/".env").exists()
+                or (stack/"compose.yaml").exists()
+                or Path(f"/etc/systemd/system/server-manager-{name}.service").exists()):
+            raise ConflictError("Przed zmianą dysku odinstaluj aplikacje z usunięciem lokalnej konfiguracji. Dane nie zostaną przeniesione.")
+        if runner.which("docker"):
+            result = runner.run(["docker","ps","-aq","--filter",f"label=com.docker.compose.project={name}"],
+                                check=False, timeout=15)
+            if result.returncode or result.stdout.strip():
+                raise ConflictError("Sprawdź działanie Dockera i istniejące projekty Immich oraz Seafile przed zmianą dysku.")
+
+
+def remember_previous_disk(cfg, uuid, path):
+    storage = cfg["storage"]
+    if (storage["expected_uuid"],storage["mount_point"]) == (uuid,str(path)):
+        return
+    if storage["expected_uuid"]:
+        storage["previous"] = {"uuid":storage["expected_uuid"], "path":storage["mount_point"]}
+    # Never associate the former disk's versions with an unrelated library.
+    cfg["apps"] = default_config()["apps"]
+
+
+def select_system_disk(runner, payload):
+    if payload.get("confirmed") is not True:
+        raise SecurityError("Potwierdź użycie dysku systemowego.")
+    with operation_lock("storage"), operation_lock("docker"):
+        cfg = load_config()
+        storage = cfg["storage"]
+        if (payload.get("previous_uuid") != storage["expected_uuid"]
+                or payload.get("previous_path") != storage["mount_point"]):
+            raise ConflictError("Wybór dysku zmienił się. Odśwież widok.")
+        root = system_disk_info(runner)
+        if validate_uuid(payload.get("uuid")) != root["uuid"]:
+            raise ConflictError("Zmienił się UUID dysku systemowego. Odśwież widok.")
+        check_storage_switch(runner, cfg)
+        SYSTEM_DATA.mkdir(mode=0o755, exist_ok=True)
+        if system_disk_info(runner)["uuid"] != root["uuid"]:
+            raise ConflictError("Dysk zmienił się podczas operacji.")
+        remember_previous_disk(cfg,root["uuid"],SYSTEM_DATA)
+        storage.update(mode="system", configured=True, mount_point=str(SYSTEM_DATA),
+                       expected_uuid=root["uuid"], expected_fstype=root["fstype"],
+                       expected_label=root["label"], expected_partuuid=root["partuuid"],
+                       require_uuid_match=True)
+        save_config(cfg)
+        return {"mode":"system", "mount_point":str(SYSTEM_DATA), "uuid":root["uuid"]}
+
+
 def mount_existing_partition(
     runner: CommandRunner,
     *,
@@ -212,6 +262,8 @@ def mount_existing_partition(
     dev = validate_device_path(device_path)
     mp = validate_abs_path(mount_point, "punkt montowania", forbid_server_manager_meta=True)
 
+    if mp.resolve().is_relative_to(SYSTEM_DATA) or SYSTEM_DATA.is_relative_to(mp.resolve()):
+        raise SecurityError("To miejsce jest zarezerwowane dla danych na dysku systemowym.")
     if not re.fullmatch(r"/[A-Za-z0-9_./-]+", str(mp)) or mp.is_symlink():
         raise ValidationError("Użyj zwykłej ścieżki bez spacji, znaków specjalnych i dowiązań.")
     with operation_lock("storage"):
@@ -253,9 +305,11 @@ def mount_existing_partition(
         if any(m != str(mp) for m in target["mountpoints"]):
             raise ConflictError("Wybrany dysk jest już zamontowany w innej lokalizacji.")
         previous = load_config()
-        if set_as_data_disk and any(app.get("installed") for app in previous["apps"].values()):
-            if (previous["storage"]["expected_uuid"], previous["storage"]["mount_point"]) != (uuid_val, str(mp)):
-                raise ConflictError("Zmiana dysku działającej instalacji wymaga migracji danych.")
+        if set_as_data_disk and (previous["storage"]["expected_uuid"],previous["storage"]["mount_point"]) != (uuid_val,str(mp)):
+            if previous["storage"]["expected_uuid"] or any(app.get("installed") for app in previous["apps"].values()):
+                check_storage_switch(runner, previous)
+            if not target["db_compatible_fs"] or target["ro"]:
+                raise ConflictError("Wybierz zapisywalny system plików zgodny z bazami danych.")
         backup_path = None
         original = fstab_path.read_text(encoding="utf-8") if persist_fstab and fstab_path.exists() else ""
         existing = False
@@ -294,6 +348,7 @@ def mount_existing_partition(
 
         if set_as_data_disk:
             cfg = load_config()
+            remember_previous_disk(cfg,uuid_val,mp)
             cfg["storage"].update(
                 {
                     "mount_point": str(mp),

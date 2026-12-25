@@ -1,5 +1,9 @@
 # DECISIONS.md — Rejestr decyzji architektonicznych (ADR)
 
+## v0.4.0 — Dysk systemowy i usuwanie aplikacji
+
+Tryb system wymaga potwierdzenia UUID i stałej ścieżki /srv/server-manager-data. Wybór działa dla obu aplikacji, bez automatycznego kopiowania. Przy zmianie zerowane są lokalne wersje aplikacji, aby zachowany manifest na właściwym dysku określał odzyskiwaną wersję. Operacja remove_app usuwa tylko rozpoznane pliki oraz nieużywane obrazy aplikacji, bez czyszczenia wolumenów.
+
 ## v0.3.0 — Konfigurator i migracja Immich
 
 Wersja PostgreSQL określa układ klastra, a wersję Immich ustala się oddzielnie. Panel może użyć danych wpisanych ręcznie, zapisanego manifestu lub opcjonalnego pliku. Zwykła aktualizacja zachowuje serię. Migracja v4 pozostawia bazę 14, zgodnie z [procedurą Immich](https://immich.app/blog/v4-migration). Zmiana bazy wymaga kolejnej kopii i potwierdzenia. Prywatny eksport działa na żądanie administratora poza historią zadań.

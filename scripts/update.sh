@@ -48,4 +48,4 @@ systemctl enable --now server-manager-links.timer
 python3 "${LIB_DST}/backend/cli.py" system overview </dev/null >/dev/null
 
 echo "Zaktualizowano wtyczkę Procesy."
-echo "Istniejące konfiguracje (/etc/server-manager), autostart, aplikacje i dane (/srv/archive) zostały zachowane."
+echo "Istniejące konfiguracje (/etc/server-manager), autostart, aplikacje i dane aplikacji zostały zachowane."

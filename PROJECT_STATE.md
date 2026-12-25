@@ -1,5 +1,9 @@
 # Stan projektu 25 grudnia 2026
 
+## v0.4.0 — Dysk systemowy i usuwanie aplikacji
+
+Jedna wtyczka obsługuje dane na partycji Debiana lub osobnym dysku. Wybór jest wspólny dla obu aplikacji. Usunięcie plików projektu pozostawia biblioteki i bazy. Przejście z v3 na v4 pozostaje odrębnym krokiem po odzyskaniu Immich.
+
 ## v0.3.0 — Konfigurator i migracja Immich
 
 Konfigurator Immich działa w jednej wtyczce Procesy. Nowa instalacja i odzyskiwanie tworzą pliki. Osobne operacje obejmują zmianę v3 na v4.0.1 z zachowaniem PostgreSQL 14 i opcjonalną późniejszą migrację do 19. Sprawdzono lokalnie. Zakres wydania obejmuje paczkę na Macu i GitHub, bez wdrażania na serwerze.

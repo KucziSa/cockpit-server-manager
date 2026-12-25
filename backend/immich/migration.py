@@ -132,6 +132,10 @@ def verified_source(runner, action):
     parent = next(p for p in (dest,*dest.parents) if p.is_dir())
     if dest.is_relative_to(mp.resolve()) or shutil.disk_usage(parent).free < size + GIB:
         raise ConflictError("Sprawdź miejsce na konfigurację i zrzut bazy poza katalogiem danych.")
+    if guard.get("mode") == "system":
+        needed = (3 if action=="migrate-pg19" else 1)*size + 5*GIB
+        if guard["free_bytes"] < needed:
+            raise ConflictError("Zostaw miejsce na kopię, bazę oraz 5 GiB zapasu dla Debiana.")
     if action=="migrate-pg19":
         if any((db/n).exists() or (db/n).is_symlink() for n in ("19","19.tmp","14.bak")):
             raise ConflictError("Znaleziono ślady wcześniejszej migracji PostgreSQL. Sprawdź kopię.")

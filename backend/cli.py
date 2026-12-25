@@ -25,8 +25,10 @@ from backend.backup.manager import (
     run_streaming_backup,
     update_all_apps,
 )
+from backend.core.config import load_config
 from backend.core.errors import AppError, ValidationError
 from backend.core.jobs import JobReporter, list_jobs, read_job, run_worker, submit_job
+from backend.core.locks import operation_lock
 from backend.core.runner import CommandRunner
 from backend.core.wizard import detect_wizard_state, run_doctor, update_wizard_progress
 from backend.docker.manager import (
@@ -49,8 +51,8 @@ from backend.samba.manager import (
 )
 from backend.seafile.manager import diagnose_onlyoffice_integration, install_seafile, update_seafile
 from backend.storage.detector import detect_storage
-from backend.storage.guard import verify_mount_guard
-from backend.storage.manager import mount_existing_partition, prepare_new_disk, probe_device_readonly, unmount_partition
+from backend.storage.guard import system_option, verify_mount_guard
+from backend.storage.manager import select_system_disk, mount_existing_partition, prepare_new_disk, probe_device_readonly, unmount_partition
 from backend.storage.recovery import analyze_recovery_state, restore_portable_settings
 from backend.system import power
 from backend.system.manager import (
@@ -91,6 +93,36 @@ def read_stdin_json() -> dict[str, Any]:
     return parsed
 
 
+def install_application(runner, module, payload, log):
+    if module == "immich":
+        return install_immich(
+            runner,
+            port=int(payload.get("port", 2283)),
+            version=str(payload.get("version", "")),
+            hwaccel=str(payload.get("hwaccel", "auto")),
+            autostart=bool(payload.get("autostart", True)),
+            recovery_mode=bool(payload.get("recovery_mode", False)),
+            db_password=str(payload.get("db_password", "")),
+            db_username=str(payload.get("db_username", "")),
+            db_name=str(payload.get("db_name", "")),
+            log=log,
+        )
+    if module == "seafile":
+        return install_seafile(
+            runner,
+            port=int(payload.get("port", 8080)),
+            admin_email=str(payload.get("admin_email", "admin@local.lan")),
+            admin_password=str(payload.get("admin_password", "")),
+            public_host=str(payload.get("public_host", "")),
+            tailscale_dns=str(payload.get("tailscale_dns", "")),
+            tailscale_https_port=int(payload.get("tailscale_https_port", 8443)),
+            autostart=bool(payload.get("autostart", True)),
+            recovery_mode=bool(payload.get("recovery_mode", False)),
+            secrets_override=payload.get("secrets_override"),
+            log=log,
+        )
+
+
 def execute_async_job(
     runner: CommandRunner,
     module: str,
@@ -107,10 +139,19 @@ def execute_async_job(
     if module == "docker" and action == "install":
         return install_docker(runner, log=log)
     if module in ("immich", "seafile") and action == "install":
-        verify_mount_guard(runner, app=module, min_free_bytes=3 * 1024**3)
+        guard = verify_mount_guard(runner, app=module, min_free_bytes=3 * 1024**3)
+        if "storage_uuid" in payload and (guard["mount"]["uuid"] != payload["storage_uuid"]
+                or str(Path(guard["mount_point"])/module) != payload.get("data_path")):
+            raise ValidationError("Zmieniono dysk po otwarciu formularza. Sprawdź lokalizację ponownie.")
         if module == "seafile" and not runner.which("nginx"):
             raise AppError("Najpierw wybierz Zainstaluj nginx i stronę w sekcji Strona startowa nginx.")
         ensure_docker(runner, log)
+        with operation_lock("storage"):
+            current = verify_mount_guard(runner, app=module, min_free_bytes=3 * 1024**3)
+            if (current["mount"]["uuid"] != guard["mount"]["uuid"]
+                    or current["mount_point"] != guard["mount_point"]):
+                raise ValidationError("Zmieniono dysk podczas przygotowywania Dockera. Odśwież formularz.")
+            return install_application(runner, module, payload, log)
     if module in ("immich", "seafile") and action == "update" and payload.get("existing") is True:
         if payload.get("confirmed") is not True:
             raise ValidationError("Potwierdź aktualizację istniejącego projektu.")
@@ -118,35 +159,8 @@ def execute_async_job(
     if module == "immich" and action in ("migrate-v4", "migrate-pg19"):
         from backend.immich.migration import migrate
         return migrate(runner, action, payload, log)
-    if module == "immich" and action == "install":
-        return install_immich(
-            runner,
-            port=int(payload.get("port", 2283)),
-            version=str(payload.get("version", "")),
-            hwaccel=str(payload.get("hwaccel", "auto")),
-            autostart=bool(payload.get("autostart", True)),
-            recovery_mode=bool(payload.get("recovery_mode", False)),
-            db_password=str(payload.get("db_password", "")),
-            db_username=str(payload.get("db_username", "")),
-            db_name=str(payload.get("db_name", "")),
-            log=log,
-        )
     if module == "immich" and action == "update":
         return update_immich(runner, target_version=str(payload.get("version", "")), log=log)
-    if module == "seafile" and action == "install":
-        return install_seafile(
-            runner,
-            port=int(payload.get("port", 8080)),
-            admin_email=str(payload.get("admin_email", "admin@local.lan")),
-            admin_password=str(payload.get("admin_password", "")),
-            public_host=str(payload.get("public_host", "")),
-            tailscale_dns=str(payload.get("tailscale_dns", "")),
-            tailscale_https_port=int(payload.get("tailscale_https_port", 8443)),
-            autostart=bool(payload.get("autostart", True)),
-            recovery_mode=bool(payload.get("recovery_mode", False)),
-            secrets_override=payload.get("secrets_override"),
-            log=log,
-        )
     if module == "seafile" and action == "update":
         return update_seafile(
             runner,
@@ -163,6 +177,8 @@ def execute_async_job(
             mode=str(payload.get("mode", "keep_all")),
             confirm_data_path=str(payload.get("confirm_data_path", "")),
             confirm_purge=payload.get("confirm_purge") is True,
+            confirmed=payload.get("confirmed") is True,
+            expected_uuid=str(payload.get("uuid","")),
             log=log,
         )
     if module == "samba" and action == "install":
@@ -223,8 +239,13 @@ def dispatch(
 
     # Storage & Recovery
     if module == "storage":
+        if action == "location":
+            return {"mount_point":load_config()["storage"]["mount_point"]}
+        if action == "select-system":
+            return select_system_disk(r, data)
         if action == "list":
             return {
+                "system_disk": system_option(r),
                 **detect_storage(r, include_smart=bool(data.get("include_smart", True))),
                 "guard": verify_mount_guard(r, check_writable=False, raise_on_error=False),
             }
@@ -299,7 +320,7 @@ def dispatch(
             from backend.immich.settings import private_export
             return private_export(r, data)
         if action == "list":
-            return {"apps": list_apps_status(r), "immich_hwaccel": detect_hwaccel()}
+            return {"apps": list_apps_status(r), "system_disk": system_option(r), "immich_hwaccel": detect_hwaccel()}
         if action == "status":
             return get_app_status(r, str(data.get("app") or (rest[0] if rest else "")))
         if action == "autostart":

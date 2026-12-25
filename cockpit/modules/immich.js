@@ -86,7 +86,7 @@ export async function setupImmich(app,hw,ctx,recovery) {
     'Immich '+payload.version+' · PostgreSQL '+hint.pg+' · '+app.data_path,
     details:'Uruchomienie może zmienić schemat bazy. Potwierdź zgodność wersji i dostępność kopii zdjęć oraz bazy.',
     confirmText:'Mam kopię, odzyskaj',danger:true})) return;
-  await ctx.runJob('immich','install',{...payload,recovery_mode:recovery},recovery?'Odzyskiwanie Immich':'Instalacja Immich');
+  await ctx.runJob('immich','install',{...payload,recovery_mode:recovery,storage_uuid:app.storage_uuid,data_path:app.data_path},recovery?'Odzyskiwanie Immich':'Instalacja Immich');
 }
 
 export function recoveryCard(app,ctx) {
@@ -146,7 +146,7 @@ export function migrationCard(app,ctx) {
         result.replaceChildren(el('div',{class:'alert alert-warn'},
           el('strong',{text:db?'PostgreSQL 14 → 19':'Immich '+plan.version+' → '+plan.target+' · PostgreSQL 14'}),
           el('span',{text:'Dysk '+plan.mount+' · UUID '+plan.uuid}),
-          el('span',{text:'Przed zmianą panel zapisze konfigurację i zrzut SQL w '+plan.backup+'. Zdjęcia skopiuj osobno. Po migracji sprawdź też dostęp przez proxy i wyszukiwanie. Modele mogą pobierać się ponownie.'}),
+          el('span',{text:'Przed zmianą panel zapisze konfigurację i zrzut SQL w '+plan.backup+'. Zdjęcia skopiuj osobno. Zabezpiecz kopię na innym dysku. Po migracji sprawdź też dostęp przez proxy i wyszukiwanie. Modele mogą pobierać się ponownie.'}),
           plan.external && el('span',{text:'Panel przejmie projekt z pulpitu i zachowa autostart przez systemd. Stare pliki zostaną na miejscu. Nie uruchamiaj już drugiego Compose z pulpitu.'})),
           el('div',{class:'btn-row'},start));
       } catch(e) {result.replaceChildren(el('div',{class:'alert alert-danger',text:e.message}));}

@@ -9,7 +9,7 @@ const WIZARD_STEPS = [
   { id: 'os', label: '1. System operacyjny i zasoby', target: 'system', required: true },
   { id: 'internet', label: '2. Połączenie internetowe i zależności', target: 'diagnostics', required: false },
   { id: 'docker', label: '3. Docker i Compose (automatycznie z aplikacją)', target: 'docker', required: false },
-  { id: 'storage', label: '4. Wybór i montaż dysku danych (/srv/archive)', target: 'storage', required: true },
+  { id: 'storage', label: '4. Dysk systemowy lub osobny dysk danych', target: 'storage', required: true },
   { id: 'dashboard', label: '5. nginx i strona startowa', target: 'dashboard', required: false },
   { id: 'apps', label: '6. Instalacja lub odzyskanie Immich i Seafile z OnlyOffice', target: 'apps', required: false },
   { id: 'samba', label: '7. Samba i użytkownicy', target: 'samba', required: false },

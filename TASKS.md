@@ -1,5 +1,11 @@
 # Zadania po przeglądzie z 25 grudnia 2026
 
+## v0.4.0 — Dysk systemowy i usuwanie aplikacji
+
+- [x] Jawny wybór dysku systemowego, ochrona brakującej partycji zewnętrznej i zmiana wyboru po odinstalowaniu.
+- [x] Usuwanie aplikacji z zachowaniem danych i testy odzyskiwania.
+- [ ] Na osobnym środowisku testowym potwierdzić cały cykl z działającymi kontenerami i odtwarzaniem kopii.
+
 ## v0.3.0 — Konfigurator i migracja Immich
 
 - [x] Instalacja i odzyskiwanie bez ręcznego tworzenia Compose i .env, prywatny ZIP, formularz i kontrole migracji.

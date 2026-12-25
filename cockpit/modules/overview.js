@@ -16,7 +16,7 @@ export async function renderOverview(root, ctx) {
   if (!guard.ok) {
     root.append(
       el('div', { class: 'alert alert-danger' },
-        el('strong', { text: 'Sprawdź montowanie i UUID dysku danych ' + data.guard.mount_point }),
+        el('strong', { text: 'Wybierz dysk systemowy lub sprawdź dysk danych ' + data.guard.mount_point }),
         el('span', { text: (guard.errors || []).join(' ') }),
         el('div', { class: 'btn-row' },
           el('button', { type: 'button', class: 'btn btn-primary btn-sm', text: 'Przejdź do Dysków', onClick: () => ctx.navigate('storage') }),

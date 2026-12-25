@@ -1,6 +1,7 @@
 /**
  * Sekcja 3: Dyski i pamięć masowa (Ochrona danych, montaż po UUID, Mount Guard, SMART)
  */
+import {dataDiskCard} from '../components/data-disk.js';
 import { callBackend } from '../components/api.js';
 import { clear, el, formatBytes, pill } from '../components/dom.js';
 import { confirmDialog } from '../components/modal.js';
@@ -12,9 +13,10 @@ export async function renderStorage(root, ctx) {
   clear(root);
 
   const guard = data.guard;
+  if(data.system_disk)root.append(dataDiskCard(data.system_disk,ctx,true));
   root.append(
     el('div', { class: `alert ${guard.ok ? 'alert-ok' : 'alert-danger'}` },
-      el('strong', { text: guard.ok ? `Mount Guard AKTYWNY: ${guard.mount_point} zamontowany poprawnie` : `Mount Guard ZABLOKOWANY: ${guard.mount_point}` }),
+      el('strong', { text: guard.ok ? `Zweryfikowano lokalizację ${guard.mount_point}` : `Mount Guard ZABLOKOWANY: ${guard.mount_point}` }),
       el('span', {
         text: guard.ok
           ? `Urządzenie: ${guard.mount.source} • UUID: ${guard.mount.uuid} • System plików: ${guard.mount.fstype} • Wolne: ${formatBytes(guard.free_bytes)} / ${formatBytes(guard.total_bytes)}`
@@ -104,19 +106,28 @@ export async function renderStorage(root, ctx) {
         }),
       );
 
-      if (p.fstype && p.uuid && !p.duplicate_uuid) {
+      if (p.fstype && p.uuid && !p.duplicate_uuid && p.db_compatible_fs!==false && !p.ro) {
         actions.append(el('button', {
           type:'button', class:'btn btn-primary btn-sm',
           text:isMounted ? 'Wybierz jako dysk danych' : 'Zamontuj bez formatowania',
           onClick:async () => {
             const values = await askFields('Dysk danych', p.path + ' · ' + p.fstype + ' · UUID ' + p.uuid +
               '. Zapisywany jest identyfikator partycji. Nie zmieniamy etykiety ani systemu plików.', [
-              ['mount_point','Punkt montowania','text',{value:p.mountpoint || guard.mount_point,required:true,readonly:isMounted}],
+              ['mount_point','Punkt montowania','text',{value:p.mountpoint || p.fstab?.target || (guard.mode==='system'?'/srv/archive':guard.mount_point),required:true,readonly:isMounted}],
               ['persist_fstab','Montuj przy starcie systemu','checkbox',{checked:!isMounted}],
               ['set_as_data_disk','Używaj jako głównego dysku danych','checkbox',{checked:true}],
             ], isMounted ? 'Zatwierdź wybór' : 'Zamontuj');
             if (!values) return;
             try {
+              const before=data.system_disk;
+              if(values.set_as_data_disk && before?.previous_uuid &&
+                 (before.previous_uuid!==p.uuid || before.previous_path!==values.mount_point)) {
+                if(!await confirmDialog({title:'Zmienić dysk danych?',
+                  message:'Immich i Seafile będą korzystać z '+values.mount_point+' (UUID '+p.uuid+').',
+                  details:'Dotychczasowe dane zostaną w '+before.previous_path+' na dysku '+before.previous_uuid+
+                    '. Zmiana wyboru nie kopiuje plików. Jeśli nowy dysk jest pusty, zobaczysz opcję nowej instalacji.',
+                  confirmText:'Zmień lokalizację danych'}))return;
+              }
               await callBackend('storage','mount',{...values,device_path:p.path,expected_uuid:p.uuid});
               showToast('Sprawdzono montowanie ' + values.mount_point, 'ok');
               ctx.refresh();

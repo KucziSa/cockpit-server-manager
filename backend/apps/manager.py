@@ -9,6 +9,7 @@ import time
 from typing import Any, Callable
 
 from .existing import availability
+from .cleanup import application_images, prepare_cleanup, remove_images, remove_seafile_proxy
 from ..core.config import get_backup_dir, get_config_dir, get_plugin_root, load_config, save_config, sync_portable_manifest
 from ..core.errors import AppError, ConflictError, SecurityError, ValidationError
 from ..core.files import atomic_write_text, backup_file
@@ -162,7 +163,12 @@ def get_app_status(runner: CommandRunner, app_id: str, *, docker_data=None) -> d
         "existing": availability(app_id, app_containers) if app_containers and any(not c["managed"] for c in app_containers) else None,
         "display_name": spec["display_name"],
         "install_state": install_state,
-        "installed": install_state not in ("not_installed_clean", "not_installed_data_found"),
+        "installed": (bool(app_containers or has_compose or app_cfg.get("installed")) if not guard["ok"]
+                      else install_state not in ("not_installed_clean", "not_installed_data_found")),
+        "can_remove_files": bool(guard["ok"] and app_cfg.get("installed") and app_cfg.get("managed")
+                                 and has_compose and unit_info["loaded"] and all(c["managed"] for c in app_containers)),
+        "storage_mode": guard.get("mode","external"),
+        "storage_uuid": guard["mount"].get("uuid",""),
         "runtime_state": runtime_state,
         "health": "unhealthy" if unhealthy else ("starting" if starting else ("healthy" if runtime_state == "running" else "unknown")),
         "autostart": unit_info["enabled"],
@@ -319,18 +325,22 @@ def uninstall_app(
     mode: str = "keep_all",
     confirm_data_path: str = "",
     confirm_purge: bool = False,
+    confirmed: bool = False,
+    expected_uuid: str = "",
     log: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """
-    Uninstall an application in one of 3 safe modes (Section 17):
+    Uninstall an application. remove_app preserves data and portable recovery files.
     - keep_all (default): stop, disable autostart, remove containers & systemd unit; keep config & data.
     - keep_data: also remove stack config in /etc/server-manager/stacks/<app>; keep /srv/archive/<app>.
     - purge_all: also delete /srv/archive/<app>; requires exact confirm_data_path & confirm_purge=True.
     """
     if app_id not in APP_SPECS:
         raise ValidationError(f"Nieznana aplikacja: {app_id}")
-    if mode not in ("keep_all", "keep_data", "purge_all"):
-        raise ValidationError("Tryb odinstalowania musi być: keep_all, keep_data lub purge_all.")
+    if mode == "remove_app" and confirmed is not True:
+        raise SecurityError("Potwierdź usunięcie plików aplikacji.")
+    if mode not in ("keep_all", "keep_data", "purge_all", "remove_app"):
+        raise ValidationError("Nieznany tryb odinstalowania.")
 
     spec = APP_SPECS[app_id]
     cfg = load_config()
@@ -345,7 +355,9 @@ def uninstall_app(
                 details={"expected_path": str(data_path)},
             )
 
-    with operation_lock(app_id), operation_lock("storage"):
+    with operation_lock(app_id), operation_lock("storage"), operation_lock("docker"):
+        if load_config() != cfg:
+            raise ConflictError("Zmieniła się konfiguracja. Odśwież widok.")
         if sdir != stack_dir_for(app_id) or sdir.is_symlink():
             raise SecurityError("Nieznany katalog projektu. Przerwano odinstalowanie.")
         check_project_ownership(runner, app_id)
@@ -356,6 +368,13 @@ def uninstall_app(
             nested = runner.run(["findmnt", "-rn", "-o", "TARGET"], timeout=10).stdout.splitlines()
             if not nested or any(Path(t).is_relative_to(data_path) for t in nested):
                 raise SecurityError("Nie można wykluczyć dodatkowych montowań w katalogu danych.")
+        notify = log or (lambda message: None)
+        unit_file = systemd_unit_path(app_id)
+        if mode == "remove_app":
+            notify("1/4 Weryfikacja projektu i zabezpieczenie plików odzyskiwania…")
+            files = prepare_cleanup(runner,cfg,app_id,sdir,unit_file,confirm_data_path,expected_uuid)
+            images = application_images(runner,app_id,sdir)
+            notify("2/4 Zatrzymywanie usług i usuwanie kontenerów bez wolumenów…")
         # 1. Stop and disable systemd unit
         unit = spec["unit"]
         if log:
@@ -373,12 +392,25 @@ def uninstall_app(
                 log=log,
             )
 
-        unit_file = systemd_unit_path(app_id)
+        if mode == "remove_app":
+            check_project_ownership(runner,app_id,installing=True)
+            if app_id == "seafile":
+                remove_seafile_proxy(runner,cfg["apps"][app_id]["port"],notify)
         if unit_file.is_file():
             unit_file.unlink()
             runner.run(["systemctl", "daemon-reload"], timeout=20)
 
         removed_config = False
+        skipped = []
+        if mode == "remove_app":
+            notify("3/4 Usuwanie lokalnych plików Compose, .env i nieużywanych obrazów aplikacji…")
+            for path in files:
+                path.unlink()
+            if not any(sdir.iterdir()):
+                sdir.rmdir()
+            removed_config = True
+            skipped = remove_images(runner,images,notify)
+            notify(f"4/4 Zachowano biblioteki, bazy i dane odzyskiwania w {mp}.")
         if mode in ("keep_data", "purge_all") and sdir.is_dir():
             backup_file(sdir / "compose.yaml", get_backup_dir() / app_id, prefix="uninstall-")
             shutil.rmtree(sdir)
@@ -396,11 +428,16 @@ def uninstall_app(
             removed_data = True
 
         cfg["apps"][app_id]["installed"] = False
+        cfg["apps"][app_id]["autostart"] = False
         save_config(cfg)
+        if mode == "remove_app":
+            verify_mount_guard(runner, app=app_id, min_free_bytes=0)
+            sync_portable_manifest(cfg, mount_point=mp)
 
         return {
             "app": app_id,
             "mode": mode,
+            "retained_images": skipped,
             "removed_config": removed_config,
             "removed_data": removed_data,
             "data_preserved": not removed_data,

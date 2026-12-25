@@ -1,5 +1,9 @@
 # CHANGELOG.md — Historia zmian
 
+## v0.4.0 — Dysk systemowy i usuwanie aplikacji
+
+Dodano wybór dysku systemowego, zapamiętanie poprzedniej ścieżki i UUID, potwierdzanie zmiany dysku oraz przycisk Usuń tylko aplikację dla Immich i Seafile z OnlyOffice. Dodano testy powrotu do v3, przejścia na v4 i odzyskania Seafile.
+
 ## v0.3.0 — Konfigurator i migracja Immich
 
 Dodano formularz instalacji i odzyskiwania Immich z opcjonalnym wczytaniem .env, prywatny eksport konfiguracji Immich i Seafile oraz wskazówki o kopiach. Aktualizacja Immich pozostaje w jednej serii. Panel obsługuje jawnie potwierdzane przejście v3 → v4, osobną zmianę PostgreSQL 14 → 19, kontrolę dysku, zrzut SQL i postęp w konsoli.

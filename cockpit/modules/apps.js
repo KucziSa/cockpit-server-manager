@@ -2,6 +2,7 @@
  * Sekcja 4: Aplikacje (Immich oraz Seafile + OnlyOffice)
  * Niezależny autostart, 9-stanowa diagnostyka, instalacja, aktualizacje, 3-trybowe odinstalowanie.
  */
+import {dataDiskCard} from '../components/data-disk.js';
 import { callBackend } from '../components/api.js';
 import { clear, el, pill } from '../components/dom.js';
 import { migrationCard, recoveryCard, setupImmich } from './immich.js';
@@ -55,6 +56,8 @@ export async function renderApps(root, ctx, selected = null) {
   const data = await callBackend('apps', 'list');
   clear(root);
 
+  const chooseDisk=data.system_disk && !data.apps.some(a=>a.external || a.installed || a.unit_loaded);
+  if (chooseDisk) root.append(dataDiskCard(data.system_disk,ctx));
   if (selected) {
     const app = data.apps.find(a => a.app === selected);
     if (!app) throw new Error('Nie udało się odczytać danych aplikacji.');
@@ -91,7 +94,10 @@ function buildAppCard(app, hwaccelInfo, ctx, detail = false) {
 
   const actions = el('div', { class: 'btn-row' });
 
-  if (app.external) {
+  if (!app.storage_ok && !app.installed && !app.external) {
+    actions.append(el('button',{type:'button',class:'btn btn-secondary btn-sm',text:'Sprawdź dyski',
+      onClick:()=>ctx.navigate('storage')}));
+  } else if (app.external) {
     autostartCheck.disabled = true;
     const project = app.existing;
     actions.append(el('div', {class:'app-update-guide'},
@@ -132,6 +138,8 @@ function buildAppCard(app, hwaccelInfo, ctx, detail = false) {
             fields, isRecovery ? 'Odzyskaj' : 'Zainstaluj');
           if (!payload) return;
           payload.recovery_mode = isRecovery;
+          payload.storage_uuid = app.storage_uuid;
+          payload.data_path = app.data_path;
           if (app.app === 'seafile' && isRecovery) {
             payload.secrets_override = {};
             for (const key of Object.keys(payload)) if (/^[A-Z_]+$/.test(key)) {
@@ -202,7 +210,7 @@ function buildAppCard(app, hwaccelInfo, ctx, detail = false) {
       el('button', {
         type: 'button',
         class: 'btn btn-danger btn-sm',
-        text: 'Odinstaluj…',
+        text: 'Inne opcje odinstalowania…',
         onClick: async () => {
           const choice = await askFields('Odinstalowanie ' + app.display_name,
             'Dane w ' + app.data_path + '. Kopie zapasowe przechowywane oddzielnie zostaną zachowane.', [
@@ -226,6 +234,26 @@ function buildAppCard(app, hwaccelInfo, ctx, detail = false) {
         },
       }),
     );
+  }
+
+  if (!app.installed && app.has_data) {
+    actions.append(el('button',{type:'button',class:'btn btn-secondary btn-sm',text:'Zmień dysk danych',
+      onClick:()=>ctx.navigate('storage')}));
+  }
+  if (app.can_remove_files && !app.external) {
+    actions.append(el('button',{type:'button',class:'btn btn-danger btn-sm',text:'Usuń tylko aplikację',
+      onClick:async()=>{
+        const ok=await confirmDialog({
+          title:'Usunąć pliki aplikacji '+app.display_name+'?',
+          message:'Zachowasz wszystkie zdjęcia, dokumenty, konta i bazy w '+app.data_path+
+            ' oraz prywatną konfigurację do odzyskiwania. Przed operacją pobierz prywatny ZIP.',
+          details:'Panel zatrzyma usługę, usunie jej kontenery, jednostkę systemd, lokalne pliki Compose i .env oraz nieużywane obrazy aplikacji.'+
+            (app.app==='seafile'?' Usunie również własną, niezmienioną konfigurację proxy Seafile.':'')+
+            ' Wolumeny i obrazy baz pozostaną. Po usunięciu obu aplikacji możesz zmienić dysk w zakładce Dyski. Aby wrócić, wybierz „Odzyskaj istniejącą instalację”.',
+          confirmText:'Usuń aplikację i zachowaj dane',danger:true});
+        if(ok) await ctx.runJob('apps','uninstall',{app:app.app,mode:'remove_app',confirmed:true,
+          confirm_data_path:app.data_path,uuid:app.storage_uuid},'Usuwanie aplikacji '+app.display_name);
+      }}));
   }
 
   if (app.external || (app.installed && !['not_installed_data_found', 'recovery_needed'].includes(app.install_state))) {
@@ -253,7 +281,7 @@ function buildAppCard(app, hwaccelInfo, ctx, detail = false) {
     el('div', { class: 'card-head' },
       el('div', {},
         el('h3', { class: 'card-title', text: app.display_name }),
-        el('p', { class: 'card-meta', text: app.external ? 'Docker Compose' : `Dane: ${app.data_path} • Port: ${app.port}` }),
+        el('p', { class: 'card-meta', text: app.external ? 'Docker Compose' : `${app.storage_mode==='system'?'Dysk systemowy':'Dane'} • ${app.data_path} • Port ${app.port}` }),
       ),
       pill(t(`appStates.${app.install_state}`, app.install_state), stateTone),
     ),

@@ -19,6 +19,9 @@ const mock=(config)=>{
     'nginx/status':{config:config.dashboard},'storage/list':{guard,disks:[],partitions:[{path:'/dev/sda1',fstype:'ext4',uuid:'test'}]},
     'installation/generate':{files:{'immich/.env':'test'}},'installation/desktop':{existing:['immich']},
     'wizard/detect':{system:overview.system,wizard:{},docker:{},storage:{guard},missing_dependencies:[]}};
+  const disk={path:'/srv/server-manager-data',uuid:'system-123',source:'/dev/sda1',free:20e9,previous_uuid:'',previous_path:'/srv/archive'};
+  replies['apps/list'].system_disk=disk;
+  replies['storage/list'].system_disk=disk;
   window.calls=[];
   window.immichState=(mode)=>{
     const app=apps[0];
@@ -27,6 +30,8 @@ const mock=(config)=>{
       runtime_state:restore?'not_installed':'running',health:'healthy',version:mode==='v4'?'v4.0.1':'v3.2.2',
       existing:external?{supported:true,channel:'v3',directory:'/test',running:true}:null,
       setup:{library:true,pg:'14',has_password:false,previous:''}});
+    app.can_remove_files=mode==='v4';
+    app.storage_uuid=disk.uuid;
     replies['immich/migration-plan']={mount:'/test',uuid:'test-id',version:app.version,external,target:'v4.0.1'};
     replies['apps/private-export']={files:{'immich/.env':'test'}};
   };
@@ -46,6 +51,10 @@ const mock=(config)=>{
     promise.input=raw=>{
       window.calls.push([key,JSON.parse(raw)]);
       let data=replies[key]||{};
+      if(key==='storage/select-system'){
+        disk.selected=true;
+        for(const a of apps)Object.assign(a,{data_path:disk.path+'/'+a.app,storage_mode:'system',storage_uuid:disk.uuid});
+      }
       if (key.endsWith('/update') || key==='backup/update-all' || key==='nginx/install') {
         const job_id=String(window.calls.length);
         data={job_id};
@@ -102,18 +111,27 @@ try {
   await page.getByText(/Nic nie zapisano/).waitFor();
   await page.getByText('Wyczyść',{exact:true}).click();
   assert.equal(await page.locator('input[name=password]').inputValue(),'');
+  await visit('seafile');
+  await page.getByText('Użyj dysku systemowego',{exact:true}).click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>window.calls.some(([k])=>k==='storage/select-system')),false);
+  await visit('immich');
+  await page.getByText('Użyj dysku systemowego',{exact:true}).click();
+  await page.getByText('Potwierdź dysk systemowy',{exact:true}).click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='storage/select-system' && v.confirmed && v.uuid==='system-123'));
+  await page.getByText(/server-manager-data\/immich/).first().waitFor();
   await visit('apps');
   await page.getByText('Zainstaluj seafile').click();
   await page.fill('[name=admin_email]','test@example.org');
   await page.fill('[name=admin_password]','ExampleForTest12');
   await page.fill('[name=port]','8181');
   await page.locator('#dialog-foot [type=submit]').click();
-  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='seafile/install' && v.port===8181 && v.admin_email==='test@example.org'));
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='seafile/install' && v.storage_uuid==='system-123' && v.port===8181 && v.admin_email==='test@example.org'));
   assert.equal(await page.locator('[name=admin_password]').count(),0);
   await visit('immich');
   await page.getByText('Zainstaluj immich',{exact:true}).click();
   await page.locator('#dialog-foot [type=submit]').click();
-  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='immich/install' && !v.recovery_mode && v.db_password==='' && v.db_name==='immich'));
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='immich/install' && !v.recovery_mode && v.storage_uuid==='system-123' && v.db_password==='' && v.db_name==='immich'));
   await page.evaluate(()=>window.immichState('restore'));
   await visit('immich');
   await page.getByText('Odzyskaj istniejącą instalację').click();
@@ -147,6 +165,13 @@ try {
   const take=page.waitForEvent('download');
   await page.getByText('Pobierz prywatnie').click();
   assert.equal((await take).suggestedFilename(),'immich-prywatna-konfiguracja.zip');
+  await page.getByText('Usuń tylko aplikację',{exact:true}).click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>window.calls.some(([k])=>k==='apps/uninstall')),false);
+  await page.getByText('Usuń tylko aplikację',{exact:true}).click();
+  await page.getByText('Usuń aplikację i zachowaj dane',{exact:true}).click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='apps/uninstall' && v.mode==='remove_app' && v.confirmed &&
+    v.uuid==='system-123' && v.confirm_data_path==='/srv/server-manager-data/immich' && !v.confirm_purge));
   await visit('dashboard');
   await page.locator('#view-root input[type=text]').first().fill('Mój NAS');
   await page.locator('.home-preview').getByText(/Mój NAS/).waitFor();

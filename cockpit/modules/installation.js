@@ -5,12 +5,13 @@ import {showToast} from '../components/toast.js';
 import {zipFiles} from '../components/zip.js';
 
 const steps = [
-  ['Przygotuj Debiana 13', 'Zainstaluj system na dysku systemowym. Zachowaj osobny dysk z danymi. Skopiuj na serwer pobrany pakiet wtyczki i otwórz terminal w katalogu pobrania.',
+  ['Przygotuj Debiana 13', 'Zainstaluj system na dysku systemowym. Możesz używać jednego dysku lub osobnego dysku danych. Skopiuj na serwer pobrany pakiet wtyczki i otwórz terminal w katalogu pobrania.',
     'sudo apt update\nsudo apt install -y cockpit python3\nsudo systemctl enable --now cockpit.socket\ntar -xzf server-manager.tar.gz\ncd plugin\nsudo bash scripts/install.sh'],
   ['Otwórz Procesy', 'Zaloguj się do Cockpita przez HTTPS na porcie 9090 i włącz dostęp administracyjny. Wybierz Konfigurator i odzyskiwanie. Sprawdź zasoby, sieć i wykryte usługi.'],
-  ['Wybierz dysk danych', 'Porównaj model, pojemność i UUID. W Dyskach przeskanuj partycję i wybierz ją jako dysk danych. Zaznacz montowanie przy starcie. Dla dysku z danymi pomiń formatowanie. Sprawdź stan ochrony i wolne miejsce.'],
+  ['Wybierz dysk danych', 'Jeśli masz jeden dysk, w zakładce Immich, Seafile lub Dyski wybierz „Użyj dysku systemowego”. Panel sprawdzi UUID i utworzy /srv/server-manager-data. Przed reinstalacją Debiana skopiuj bibliotekę, bazy i prywatną konfigurację na inny nośnik. Dla osobnego dysku porównaj model, pojemność i UUID. W Dyskach przeskanuj partycję i wybierz ją jako dysk danych. Zaznacz montowanie przy starcie. Dla dysku z danymi pomiń formatowanie. Sprawdź stan ochrony i wolne miejsce.'],
   ['Przywróć ustawienia lub zacznij od zera', 'Dla zachowanych bibliotek odczytaj manifest .server-manager. Zweryfikuj wersje aplikacji i baz, poprzednie hasła i JWT. Przy brakach zatrzymaj się i sprawdź kopie. Dla rozpoznanych projektów na pulpicie przycisk Aktualizuj korzysta z istniejących tagów Compose.'],
   ['Zainstaluj Docker i aplikacje', 'Przed Seafile otwórz Stronę startową. Jeśli brakuje nginx, kliknij „Zainstaluj nginx i stronę”. Instalacja pierwszej aplikacji pobiera automatycznie brakujący Docker Engine i Compose ze stabilnego repozytorium Docker. W zakładce Immich wybierz port, autostart i dane bazy. Na pustym dysku możesz zostawić hasło puste. Przy odzyskiwaniu wpisz poprzednie dane i wersję lub wczytaj stary .env. Po sprawdzeniu zdjęć możesz wybrać „Sprawdź przejście na v4”. Pierwsze konto załóż na stronie Immich. Przy instalacji Seafile podaj e-mail, hasło, host LAN i opcjonalnie MagicDNS. OnlyOffice używa wspólnego JWT.'],
+  ['Zmień dysk po instalacji', 'Wykonaj kopię na innym nośniku i pobierz prywatny ZIP. W każdej zainstalowanej aplikacji wybierz „Usuń tylko aplikację”. Zostaną dane i bazy. W Dyskach wybierz dysk systemowy albo zamontuj osobny bez formatowania. Zmiana lokalizacji nie kopiuje bibliotek. Po powrocie do dysku z danymi wybierz odzyskiwanie, a dla Immich v3 sprawdź zdjęcia przed osobną migracją do v4.'],
   ['Sprawdź proxy i dokumenty', 'Na nowym serwerze nginx obsługuje Seafile i ścieżkę /onlyoffice/ na wspólnym porcie. Nie zastępuj istniejącego proxy bez porównania konfiguracji. Uruchom diagnostykę OnlyOffice, prześlij plik i sprawdź zapis dokumentu.', 'sudo nginx -t\nsudo bash scripts/doctor.sh'],
   ['Skonfiguruj udziały', 'Zainstaluj Sambę, dodaj użytkowników i wybierz katalog udziału. Sprawdź zapis i odczyt z drugiego komputera. Katalog eksportu konfiguracji zawiera hasła i nie powinien być udostępniany.'],
   ['Włącz dostęp zdalny', 'Zaloguj urządzenie w Tailscale, sprawdź IPv4 i MagicDNS. Dodaj osobne reguły HTTPS Serve dla aplikacji i strony startowej. Sprawdź zapis dokumentu z urządzenia w tailnecie. W SSH sprawdź aktywne sesje i porty.'],
@@ -36,13 +37,14 @@ function download(name, blob) {
 
 export async function renderInstallation(root, ctx) {
   clear(root);
+  const storage=await callBackend('storage','location');
   const output=el('section',{class:'card',hidden:true});
   const form=el('form',{class:'card',autocomplete:'off'});
   const grid=el('div',{class:'form-grid'});
   const fields=[
     ['email','Administrator Seafile','email',''],['password','Hasło Seafile (min. 12 znaków)','password',''],
     ['public_host','Host lub IPv4 serwera w LAN','text',window.location.hostname],
-    ['mount','Ścieżka danych','text','/srv/archive'],['port','Port Seafile','number',8080],
+    ['mount','Ścieżka danych','text',storage.mount_point || '/srv/archive'],['port','Port Seafile','number',8080],
     ['immich_port','Port Immich','number',2283],
   ];
   for (const [name,title,type,value] of fields) {

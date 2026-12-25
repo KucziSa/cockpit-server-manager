@@ -1,5 +1,9 @@
 # TESTING.md — Strategia testowania, wyniki i procedury
 
+## v0.4.0 — Dysk systemowy i usuwanie aplikacji
+
+Przeszło 85 testów Pythona i 6 Node, kontrola Bash, Chrome z symulacją Cockpita oraz walidacja Compose dla obu trybów. Uruchom `python3 -B tests/integration/installer.py` także z opcją `--system-disk`. W trybie symulowanym sprawdzono usunięcie, zmianę dysku, powrót do v3 i migrację v4 z bazą 14 oraz zachowanie dokumentów i kluczy Seafile. Na Debianie 13.8 zweryfikowano odczyt rzeczywistego systemu plików i 18 testów z symulowanymi usługami. Nie przeprowadzano migracji produkcyjnej.
+
 ## v0.3.0 — Konfigurator i migracja Immich
 
 Lokalnie przeszło 77 testów Pythona, 6 Node, kontrola składni skryptów i Chrome z symulacją Cockpita (16 widoków, trzy szerokości, dwa motywy). Testy obejmują formularze, import, prywatny ZIP, potwierdzenia, zadania, zmianę dysku, błąd połączenia, niepełny zrzut i przejęcie starszego projektu. Skrypt `python3 -B tests/integration/installer.py` sprawdza odzyskanie bez plików i waliduje konfiguracje przez Docker Compose. Polecenia systemd, pobieranie obrazów, uruchomienie kontenerów i migracja klastra są symulowane. Na osobnym Debianie sprawdź oba etapy z README oraz odtwarzanie kopii przed wdrożeniem.

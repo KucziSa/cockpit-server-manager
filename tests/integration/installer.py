@@ -18,13 +18,16 @@ from backend.core.bundle import generate
 from tests.helpers import FakeCommandRunner
 
 with tempfile.TemporaryDirectory() as tmp:
-    root = Path(tmp)
+    root = Path(tmp).resolve()
     mp = root / "data"
-    mp.mkdir()
+    system_mode = "--system-disk" in sys.argv
+    if not system_mode:
+        mp.mkdir()
     os.environ.update(SERVER_MANAGER_CONFIG_DIR=str(root/"config"), SERVER_MANAGER_STATE_DIR=str(root/"state"),
                       SERVER_MANAGER_BACKUP_DIR=str(root/"backups"))
     cfg = default_config()
-    cfg["storage"].update(mount_point=str(mp), expected_uuid="archive01")
+    if not system_mode:
+        cfg["storage"].update(mount_point=str(mp), expected_uuid="archive01")
     save_config(cfg)
     admin = "Example$Only #123"
     host = "nas.local"
@@ -46,18 +49,27 @@ with tempfile.TemporaryDirectory() as tmp:
         if cmd[:3] == ("systemctl","show","docker.service"):
             return 0,"ActiveState=active",""
         if cmd[0] == "findmnt":
-            system = cmd[-1]=="/"
-            return 0,json.dumps({"filesystems":[dict(target=cmd[-1],source="/dev/sda1" if system else "/dev/sdb1",
+            system = system_mode or cmd[-1]=="/"
+            return 0,json.dumps({"filesystems":[dict(target="/" if system else cmd[-1],source="/dev/sda1" if system else "/dev/sdb1",
                          fstype="ext4",uuid="system" if system else "archive01",options="rw")]}),""
         if cmd[:2] == ("docker","compose") and "config" in cmd:
+            if "--images" in cmd:
+                return 0,subprocess.check_output(cmd,text=True),""
             subprocess.run(cmd, check=True)
         if cmd == ("systemctl","start","server-manager-seafile.service"):
             path = mp / "seafile/data/seafile/conf/seahub_settings.py"
-            assert not path.exists()
-            path.parent.mkdir(parents=True)
-            path.write_text("GENERATED = True\n")
+            if not path.exists():
+                path.parent.mkdir(parents=True)
+                path.write_text("GENERATED = True\n")
         return 0,"",""
     fake = FakeCommandRunner(handler=handle)
+    if system_mode:
+        from backend.core.config import load_config
+        patch("backend.storage.manager.SYSTEM_DATA",mp).start()
+        patch("backend.storage.guard.SYSTEM_DATA",mp).start()
+        dispatch(["storage","select-system"],dict(uuid="system",previous_uuid="",previous_path="/srv/archive",confirmed=True),fake)
+        cfg = load_config()
+        assert cfg["storage"]["mode"]=="system" and mp.is_dir()
     def unit(*args,**kw):
         return install_systemd_unit(*args,systemd_dir=root,**kw)
     for name in ("immich","seafile"):
@@ -87,6 +99,29 @@ with tempfile.TemporaryDirectory() as tmp:
     seahub = (mp/"seafile/data/seafile/conf/seahub_settings.py").read_text()
     assert "GENERATED = True" in seahub and env["ONLYOFFICE_JWT"] in seahub
     assert env["SEAFILE_ADMIN_PASSWORD"] == admin
+
+    # The app can be removed then recovered without touching user files or SQL.
+    document = mp/"seafile/data/document"
+    document.write_bytes(b"keep")
+    (mp/"seafile/mysql/mariadb_upgrade_info").write_text("10.11.14-MariaDB")
+    (mp/"seafile/onlyoffice/postgres/PG_VERSION").write_text("15")
+    with (patch("backend.apps.manager.systemd_unit_path",return_value=root/"server-manager-seafile.service"),
+          patch("backend.apps.cleanup.NGINX",root/"nginx")):
+        remove = dict(app="seafile",mode="remove_app",confirmed=True,confirm_data_path=str(mp/"seafile"),
+                      uuid=cfg["storage"]["expected_uuid"])
+        job=dispatch(["apps","uninstall"],remove,fake)
+        done=dispatch(["jobs","worker",job["job_id"]],runner=fake)
+    assert done["state"]=="done",done.get("error")
+    assert not stack.exists() and document.read_bytes()==b"keep"
+    assert len([c for c,_ in fake.calls if c[:3]==("docker","image","rm")])==2
+    with (patch("backend.seafile.manager.install_systemd_unit",side_effect=unit),
+          patch("backend.seafile.manager._install_nginx_site")):
+        job=dispatch(["seafile","install"],dict(port=8181,public_host=host,recovery_mode=True),fake)
+        done=dispatch(["jobs","worker",job["job_id"]],runner=fake)
+    assert done["state"]=="done",done.get("error")
+    assert parse_dotenv((stack/".env").read_text())==env
+    assert document.read_bytes()==b"keep"
+    print("PASS Seafile + OnlyOffice removal and recovery, preserving credentials and documents")
 
     # Simulate reinstalling the OS with only the library and PostgreSQL on disk.
     from backend.immich.migration import compose, write_stack, load_immich_versions

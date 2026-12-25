@@ -37,7 +37,7 @@
   - odmawia wykonania na zamontowanym urządzeniu lub urządzeniu z aktywnymi kontenerami,
   - wymaga jawnego tokenu potwierdzenia (powtórzenie modelu/ścieżki urządzenia).
 - Przed każdą modyfikacją `/etc/fstab` tworzona jest kopia zapasowa w `/var/backups/server-manager/fstab/`.
-- Przed uruchomieniem Immich i Seafile działa **Mount Guard** weryfikujący rzeczywisty punkt montowania (`findmnt`), zgodność UUID z oczekiwanym dyskiem oraz obecność katalogów — uniemożliwiając zapis danych na dysku systemowym.
+- Przed uruchomieniem Immich i Seafile działa **Mount Guard** weryfikujący rzeczywisty punkt montowania (`findmnt`), zgodność UUID z oczekiwanym dyskiem oraz obecność katalogów. Tryb zewnętrzny wymaga odrębnego montowania. Tryb systemowy wymaga potwierdzenia UUID partycji / i dopuszcza wyłącznie /srv/server-manager-data. Dostęp do plików odzyskiwania w ukrytym katalogu .server-manager ograniczono do administratora.
 
 ## 5. Content Security Policy (CSP) Cockpita
 

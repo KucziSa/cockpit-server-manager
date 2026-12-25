@@ -40,4 +40,4 @@ fi
 
 echo ""
 echo "Wtyczka została odinstalowana."
-echo "Wszystkie zainstalowane aplikacje (Immich, Seafile, OnlyOffice, Samba, Tailscale) oraz dane w /srv/archive pozostały NIENARUSZONE."
+echo "Wszystkie zainstalowane aplikacje (Immich, Seafile, OnlyOffice, Samba, Tailscale) oraz dane aplikacji pozostały NIENARUSZONE."

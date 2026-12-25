@@ -1,5 +1,9 @@
 # Odzyskiwanie po reinstalacji Debiana
 
+**Dane na dysku systemowym** mogą zostać nadpisane podczas instalacji Debiana. Zanim zaczniesz, zabezpiecz cały katalog `/srv/server-manager-data` wraz z ukrytą konfiguracją, spójną kopią baz i prywatnym ZIP na innym urządzeniu. Przed kopiowaniem katalogów baz zatrzymaj usługi. Jeśli usunięto tylko aplikację, pozostaw wybraną lokalizację i od razu użyj odzyskiwania. [Instrukcja zmiany dysku](../README.md#jak-usunąć-aplikację-i-zmienić-dysk).
+
+## Zachowany dysk zewnętrzny
+
 1. Zachowaj oddzielną kopię bibliotek, zrzutów SQL, plików środowiska i katalogu `.server-manager`. Zweryfikuj możliwość odczytu kopii. Reinstaluj wyłącznie dysk systemowy.
 2. Rozpakuj pakiet, przejdź do katalogu `plugin` i wykonaj `sudo bash scripts/install.sh`. Zaloguj się do Cockpita przez HTTPS na porcie 9090 z dostępem administracyjnym.
 3. W sekcji **Dyski i pamięć masowa** porównaj model, rozmiar i UUID z poprzednią konfiguracją. Wybierz **Skanuj dane (RO)**. Przy nieznanym systemie plików lub brakach danych przerwij operację. Nie używaj formatowania.

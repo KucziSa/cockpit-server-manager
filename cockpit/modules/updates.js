@@ -115,7 +115,7 @@ export async function renderUpdates(root, ctx) {
   root.append(
     el('div', { class: 'card' },
       el('h3', { class: 'card-title', text: 'Kopie zapasowe i eksport konfiguracji' }),
-      el('p', { class: 'card-meta', text: 'Wybierz katalog poza dyskiem danych. Podczas tworzenia kopii bazy muszą działać. Przechowuj też oddzielnie prywatną kopię plików .env.' }),
+      el('p', { class: 'card-meta', text: 'Na kopię wybierz katalog na innym dysku. Przy danych na dysku systemowym domyślny katalog /var/backups może znajdować się na tym samym nośniku. Podczas tworzenia kopii bazy muszą działać. Przechowuj też oddzielnie prywatną kopię plików .env.' }),
       el('div', { class: 'form-grid' },
         el('div', { class: 'field' }, el('label', { text: 'Katalog docelowy kopii na serwerze' }), targetDirInput),
         el('div', { class: 'field' }, el('label', { text: 'Zakres kopii' }), scopeSelect),

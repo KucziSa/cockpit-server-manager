@@ -1,5 +1,9 @@
 # Ograniczenia wersji z 25 grudnia 2026
 
+## v0.4.0 — Dysk systemowy i usuwanie aplikacji
+
+Jeden wspólny wybór dla obu aplikacji. Tryb systemowy wymaga /srv na partycji / z UUID oraz ext4, XFS lub Btrfs. Zmiana wyboru pozostawia dane w starej lokalizacji. Oddzielne obrazy zależności, wolumeny i kopie odzyskiwania zajmują miejsce po usunięciu aplikacji. W trybie systemowym katalog /var/backups może być na tym samym nośniku co biblioteka. Zabezpiecz kopię na innym dysku.
+
 ## v0.3.0 — Konfigurator i migracja Immich
 
 Migrację przetestowano na symulowanych usługach. Wymaga standardowego projektu zarządzanego lub rozpoznanego projektu v3 z pulpitu z /dev/dri, czterech działających usług i zgodnego obrazu PostgreSQL 14. Nie obejmuje importu samego SQL ani automatycznego wycofania po zmianie schematu. Zrzut poprzedzający migrację nie zawiera zdjęć. Weryfikacja zakończenia i sumy pliku nie zastępuje testu odtwarzania. Prywatny ZIP zawiera jawne hasła. Kanał v3 może zmienić wydanie w swojej serii. Wyszukiwanie aktualizacji obejmuje ostatnich 100 wydań.

@@ -41,7 +41,7 @@ def default_config() -> dict[str, Any]:
             "expected_fstype": "",
             "expected_label": "",
             "require_uuid_match": True,
-            # "external": dane na osobnym, zamontowanym dysku (Mount Guard wymaga montowania);
+            # System storage is opt-in. Never use it when the external volume is missing.
             "mode": "external",
             "configured": False,
         },

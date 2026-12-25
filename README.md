@@ -72,13 +72,32 @@ Otwórz `https://ADRES_SERWERA:9090/server-manager`. Zastąp `ADRES_SERWERA` adr
 Paczka zawiera szablony Compose. Przy pierwszej instalacji Immich lub Seafile na czystym Debianie panel skonfiguruje [stabilne repozytorium Dockera](https://docs.docker.com/engine/install/debian/) i pobierze przez APT Docker Engine oraz wtyczkę Compose. Istniejący sprawny silnik i działające polecenie `docker compose` pozostają bez zmian.
 
 1. Włącz dostęp administracyjny w Cockpicie. Wybierz **Instalacja**. Tam znajdziesz instrukcję, kopię pakietu oraz opcjonalny generator osobnego zestawu Compose i .env.
-2. W **Dyskach** sprawdź UUID i montowanie osobnego dysku. Przy istniejących bibliotekach skorzystaj z [procedury odzyskania](docs/RECOVERY.md). Podczas nowej instalacji panel utworzy brakujące katalogi aplikacji w wybranym punkcie montowania.
+2. W **Dyskach** wybierz dysk systemowy albo osobną partycję i sprawdź UUID. Przy istniejących bibliotekach skorzystaj z [procedury odzyskania](docs/RECOVERY.md). Podczas nowej instalacji panel utworzy brakujące katalogi aplikacji w wybranym punkcie montowania.
 3. W **Stronie startowej nginx** kliknij **Zainstaluj nginx i stronę** lub **Zainstaluj stronę startową**. Domyślnie strona odpowiada przez HTTP na porcie 80. W przypadku istniejącej witryny porównaj konfiguracje. Nigdy nie usuwaj działającego proxy, aby zwolnić port.
 4. W **Immich** lub **Seafile** kliknij **Zainstaluj**. W oknie aplikacji skonfiguruj porty, autostart i administratora Seafile. Konto Immich załóż podczas pierwszego otwarcia w zaufanej sieci. OnlyOffice korzysta ze wspólnego JWT z Seafile. Do testów użyj osobnych, pustych katalogów.
 5. Sprawdź **Tailscale**, **SSH** i **Sambę**. W **Ustawieniach systemowych** znajdziesz tryb uruchamiania. Motywy strony i panelu możesz zmienić niezależnie.
 6. Zlecenia instalacji i aktualizacji mają własne konsole. Historię odczytasz w **Diagnostyce**. Wykonaj kopię na oddzielnym dysku i sprawdź jej odtworzenie przed aktualizacją.
 
 **Uwaga** ZIP generowany w zakładce **Instalacja** zawiera konfigurację aplikacji i jawne hasła. Nie służy do instalacji wtyczki. Każde generowanie tworzy nowe sekrety. Zachowaj osobną prywatną kopię rzeczywistych plików .env.
+
+## Wybór dysku i usuwanie samej aplikacji
+
+Immich oraz Seafile z OnlyOffice mają **wspólny wybór miejsca na dane**. Docker sam przechowuje obrazy i warstwy kontenerów. Poniższe ustawienie wskazuje miejsce dla bibliotek, baz i plików potrzebnych do odzyskiwania.
+
+| Wybór | Gdzie kliknąć | Katalog danych |
+| --- | --- | --- |
+| Dysk systemowy | **Immich**, **Seafile** lub **Dyski i pamięć masowa → Użyj dysku systemowego** | `/srv/server-manager-data` |
+| Osobny dysk | **Dyski i pamięć masowa → Zamontuj bez formatowania** lub **Wybierz jako dysk danych** | Domyślnie `/srv/archive` |
+
+Przy wyborze dysku systemowego porównaj urządzenie, UUID i wolne miejsce. Zatwierdź przyciskiem **Potwierdź dysk systemowy**. Wtyczka tworzy katalog na partycji Debiana bez zmiany partycji ani fstab. Zdjęcia i pliki będą zużywać miejsce potrzebne również do pracy systemu. Wykonuj kopie na innym nośniku, zwłaszcza przed reinstalacją Debiana. Gdy brakuje wybranego dysku zewnętrznego, wtyczka blokuje zapis do jego katalogu.
+
+### Jak usunąć aplikację i zmienić dysk
+
+1. Sprawdź kopię bibliotek i baz na osobnym nośniku. Pobierz **prywatny ZIP** z karty każdej aplikacji.
+2. W zakładce zainstalowanej aplikacji wybierz **Usuń tylko aplikację → Usuń aplikację i zachowaj dane**. Wtyczka usuwa kontenery, jednostkę systemd, aktywną konfigurację Compose i .env oraz nieużywane obrazy właściwej aplikacji. Dla Seafile usuwa też własne niezmienione proxy. Pozostawia biblioteki, konta, bazy, wolumeny, współdzielone obrazy i prywatną konfigurację w `.server-manager`. Dostępne są też lokalne kopie w `/var/backups/server-manager`. Zachowaj je w poufności.
+3. Aby zmienić wspólny dysk, wykonaj krok 2 dla obu zainstalowanych aplikacji. Samo zatrzymanie kontenerów lub pozostawienie aktywnych plików projektu blokuje zmianę. Wybierz **Zmień dysk danych** lub otwórz **Dyski i pamięć masowa**. Wskaż lokalizację z tabeli. Dla osobnej partycji zaznacz **Używaj jako głównego dysku danych** i sprawdź montowanie przy starcie.
+4. **Zmiana wyboru nie kopiuje danych.** Na pustym dysku możesz wykonać nową instalację. Aby wrócić do wcześniejszej biblioteki, wybierz dysk z kompletnymi danymi i użyj **Odzyskaj istniejącą instalację**. Zachowaj ukryty katalog `.server-manager`. Poprzedni UUID i ścieżkę znajdziesz w zakładce Dyski.
+5. Przy danych z Immich v3 odtwórz dotychczasową wersję, sprawdź zdjęcia i dopiero potem użyj **Sprawdź przejście na v4**. Zmiana dysku nie uruchamia migracji aplikacji ani PostgreSQL.
 
 ## Immich od zera i przejście na v4
 

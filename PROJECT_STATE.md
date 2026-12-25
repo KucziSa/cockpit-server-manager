@@ -1,5 +1,9 @@
 # Stan projektu 25 grudnia 2026
 
+## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
+
+Proxy przekazuje prefiks edytora tylko w X-Forwarded-Host i kieruje powiadomienia o zapisie do Seahub. Diagnostyka sprawdza obie trasy.
+
 ## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
 
 Odzyskiwanie Seafile obsługuje również dotychczasowe dane bez wersji w manifeście. Formularz pokazuje wykryte wydania i przyjmuje brakujące numery.

@@ -1,5 +1,9 @@
 # TESTING.md — Strategia testowania, wyniki i procedury
 
+## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
+
+Przeszło 99 testów Pythona i 7 Node, kontrola Bash oraz symulacje instalacji w obu trybach dysku. Na Debianie z OnlyOffice 8.1.0.1 odtworzono HTTP 404 dla strony po przekierowaniu i powiadomienia o zapisie. Po zmianie przeszły nginx -t, próby trzech edytorów w Chrome i OPTIONS z kontenera OnlyOffice. Seahub odrzucił pusty POST bez podpisu zgodnie z oczekiwaniem (HTTP 200, error 1). Nie otwierano prywatnych dokumentów. Pełny test wymaga zapisania kopii, zamknięcia edytora i ponownego odczytu treści w Seafile.
+
 ## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
 
 Przeszło 96 testów Python, 7 Node, kontrola Bash, Chrome z symulacją Cockpita oraz walidacja Compose dla obu trybów dysku. Sprawdzono rozpoznawanie wersji na Debianie bez uruchamiania usług. Testy obejmują brak jednej lub obu wersji, import .env, potwierdzenie, anulowanie, starszy wpis monitora i blokadę cofnięcia. Start rzeczywistych usług Seafile i OnlyOffice pozostaje do sprawdzenia.

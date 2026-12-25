@@ -150,6 +150,42 @@ Timer systemd działa również po zamknięciu przeglądarki. Pomija spóźnione
 4. Na Macu z Homebrew wykonaj raz [`brew install wakeonlan`](https://formulae.brew.sh/formula/wakeonlan), a na drugim Debianie `sudo apt install wakeonlan`. Po wyłączeniu serwera użyj w tej samej sieci lokalnej skopiowanego polecenia [wakeonlan](https://manpages.debian.org/trixie/wakeonlan/wakeonlan.1.en.html). Zawiera adres rozgłoszeniowy i MAC konkretnej karty.
 5. Na telefonie w tej samej sieci Wi-Fi wpisz w aplikacji Wake on LAN podany w panelu MAC, adres rozgłoszeniowy i port UDP 9. Wyślij Magic Packet. Poza domem potrzebujesz włączonego urządzenia w domowej sieci, które wyśle pakiet.
 
+## OnlyOffice i błąd Cannot GET
+
+W **Seafile → Diagnostyka OnlyOffice** sprawdź wynik „Strona edytora dokumentów OnlyOffice”. Podwójne `/onlyoffice/onlyoffice/` w przekierowaniu może powodować HTTP 404 mimo działającego `api.js`.
+
+Nowe instalacje i eksporty mają poprawiony szablon. Aktualizacja samej wtyczki zachowuje istniejące pliki nginx. Jeśli masz wcześniejsze proxy wtyczki, wykonaj kopię pliku `/etc/nginx/sites-available/server-manager-seafile.conf` poza katalogami nginx. W bloku `location ^~ /onlyoffice/` zachowaj ścieżkę w jednym nagłówku. Odpowiednie dwie linie powinny wyglądać tak
+
+```nginx
+proxy_set_header X-Forwarded-Host $http_host/onlyoffice;
+proxy_set_header X-Forwarded-Prefix "";
+```
+
+Zachowaj końcowy ukośnik w `proxy_pass` dla edytora.
+
+### OnlyOffice otwiera plik, ale nie może zapisać zmian
+
+**Najpierw pobierz lokalną kopię z okna ostrzeżenia i sprawdź jej zawartość.** Poprawka trasy nie przywróci automatycznie wcześniejszych zmian.
+
+W tym samym bloku `server` przed `location ^~ /onlyoffice/` dodaj poniższą regułę, jeśli jej brakuje. Wykorzystuje ona domyślny wewnętrzny port Seafile. W razie zmiany portu użyj adresu z `location /`. W tej regule `proxy_pass` kończy się numerem portu, aby Seahub otrzymywał pełną ścieżkę.
+
+```nginx
+    location = /onlyoffice/editor-callback/ {
+        proxy_pass http://127.0.0.1:18080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto $sm_forwarded_proto;
+        proxy_set_header X-Forwarded-Prefix "";
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+```
+
+Porównaj konfigurację z [pełnym szablonem](templates/nginx/seafile-onlyoffice.conf.example). Po zapisaniu zmian wykonaj `sudo nginx -t && sudo systemctl reload nginx`. W **Seafile → Diagnostyka OnlyOffice** sprawdź „Trasę powiadomień o zapisie do Seafile”. Diagnostyka wysyła żądanie OPTIONS bez dokumentu. Aby potwierdzić zapis, dopisz zdanie w kopii pliku, zapisz, zamknij edytor i po kilkunastu sekundach ponownie otwórz kopię z biblioteki.
+
 ## Aktualizacja, diagnostyka i odinstalowanie wtyczki
 
 Aby zaktualizować **samą wtyczkę Procesy**, skopiuj [blok instalacyjny](#blok-instalacyjny) i przed uruchomieniem zamień w nim `sudo bash scripts/install.sh` na `sudo bash scripts/update.sh`. Po zakończeniu zaloguj się ponownie do Cockpita. Aktualizacja wtyczki zachowuje konfigurację i wersje aplikacji.

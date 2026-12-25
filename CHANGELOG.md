@@ -1,5 +1,9 @@
 # CHANGELOG.md — Historia zmian
 
+## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
+
+Poprawiono generator i szablon nginx. Usunięto podwójny prefiks powodujący „Cannot GET” i błąd HTTP 404 przy zgłaszaniu zapisu do Seafile. Diagnostyka sprawdza stronę edytora po przekierowaniu i trasę powiadomień o zapisie.
+
 ## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
 
 Dodano automatyczny odczyt wersji, opcjonalne pola w formularzu i import starego pliku .env. Odzyskiwanie przypina poprzednie obrazy i sprawdza ich wersje ponownie przed zapisem. Nowe instalacje i aktualizacje używają Seafile 13.0.32. OnlyOffice 8.1.0.1 można odzyskać i później oddzielnie uruchomić aktualizację zestawu.

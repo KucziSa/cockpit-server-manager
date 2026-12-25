@@ -1,5 +1,11 @@
 # Zadania po przeglądzie z 25 grudnia 2026
 
+## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
+
+- [x] Usunięcie podwójnego prefiksu /onlyoffice i test przekierowania w przeglądarce.
+- [x] Osobna trasa zapisu do Seahub i wykrywanie błędu HTTP 404.
+- [ ] Pełne sprawdzenie edycji i zapisu kopii dokumentu po zalogowaniu.
+
 ## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
 
 - [x] Rozpoznawanie wersji Seafile i OnlyOffice oraz ręczne uzupełnianie braków.

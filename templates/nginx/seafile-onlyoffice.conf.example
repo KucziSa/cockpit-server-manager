@@ -11,6 +11,20 @@ server {
     client_max_body_size 0;
     server_tokens off;
 
+    # Seahub handles save notifications at this exact path, including the prefix.
+    location = /onlyoffice/editor-callback/ {
+        proxy_pass http://127.0.0.1:18080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto $sm_forwarded_proto;
+        proxy_set_header X-Forwarded-Prefix "";
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
     # OnlyOffice Document Server under same origin (/onlyoffice/)
     location ^~ /onlyoffice/ {
         proxy_pass http://127.0.0.1:16233/;
@@ -18,7 +32,7 @@ server {
         proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-Host $http_host/onlyoffice;
         proxy_set_header X-Forwarded-Proto $sm_forwarded_proto;
-        proxy_set_header X-Forwarded-Prefix /onlyoffice;
+        proxy_set_header X-Forwarded-Prefix "";
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header Upgrade $http_upgrade;

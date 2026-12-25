@@ -1,5 +1,9 @@
 # Ograniczenia wersji z 25 grudnia 2026
 
+## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
+
+Aktualizator wtyczki pozostawia istniejące pliki nginx. Dla wcześniejszych konfiguracji sprawdź instrukcję w README. Wynik HTTP 200 dla OPTIONS potwierdza dostępność trasy. Weryfikacja podpisu JWT i utrwalenie treści wymagają osobnego testu zapisu.
+
 ## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
 
 Dzienniki mogą zawierać historyczne wpisy. Potwierdź numery na podstawie ostatniego używanego Compose lub kopii. Wspierany zestaw obejmuje Seafile 13.0.x, OnlyOffice 8.1.0.1 albo 8.3.3, MariaDB 10.11 i PostgreSQL 15. Dane logowania baz i klucze JWT wymagają osobnej kopii.

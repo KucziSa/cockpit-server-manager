@@ -71,6 +71,20 @@ server {{
     client_max_body_size 0;
     server_tokens off;
 
+    # Seahub handles save notifications at this exact path, including the prefix.
+    location = /onlyoffice/editor-callback/ {{
+        proxy_pass http://127.0.0.1:{seafile_internal_port};
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto $sm_forwarded_proto;
+        proxy_set_header X-Forwarded-Prefix "";
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }}
+
     # OnlyOffice Document Server under same origin (/onlyoffice/)
     location ^~ /onlyoffice/ {{
         proxy_pass http://127.0.0.1:{onlyoffice_internal_port}/;
@@ -78,7 +92,7 @@ server {{
         proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-Host $http_host/onlyoffice;
         proxy_set_header X-Forwarded-Proto $sm_forwarded_proto;
-        proxy_set_header X-Forwarded-Prefix /onlyoffice;
+        proxy_set_header X-Forwarded-Prefix "";
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header Upgrade $http_upgrade;
@@ -465,6 +479,28 @@ def update_seafile(
         }
 
 
+def _check_editor_page(runner: CommandRunner, port: int) -> tuple[bool, str]:
+    """Probe the real editor entry point without opening a document or following external redirects."""
+    base = f"http://127.0.0.1:{port}/onlyoffice/"
+    page = "web-apps/apps/documenteditor/main/index.html"
+    cmd = ["curl", "-q", "--noproxy", "*", "-sS", "--max-time", "5", "-o", "/dev/null",
+           "-w", "%{http_code} %{content_type}\n%{redirect_url}"]
+    target = base + page
+    for attempt in range(2):
+        result = runner.run([*cmd, target], timeout=8, check=False)
+        status, _, location = result.stdout.partition("\n")
+        if result.returncode:
+            return False, "Brak odpowiedzi na żądanie strony edytora."
+        if status.split(";")[0].strip().lower() == "200 text/html":
+            return True, "Edytor dokumentów zwrócił HTML (HTTP 200)."
+        if "/onlyoffice/onlyoffice/" in location:
+            return False, "Podwójne /onlyoffice/ w przekierowaniu. Wyczyść X-Forwarded-Prefix w nginx."
+        if (attempt or status[:3] not in ("301", "302", "307", "308") or
+                not re.fullmatch(re.escape(base) + r"[0-9]+(?:[.-][0-9]+)+/" + re.escape(page), location)):
+            return False, "Niepoprawna odpowiedź lub przekierowanie strony edytora."
+        target = location
+
+
 def diagnose_onlyoffice_integration(runner: CommandRunner) -> dict[str, Any]:
     """
     Comprehensive Seafile ↔ OnlyOffice diagnostics (Section 10.2) without ever exposing JWT secrets:
@@ -520,7 +556,26 @@ def diagnose_onlyoffice_integration(runner: CommandRunner) -> dict[str, Any]:
         "Zweryfikuj ONLYOFFICE_APIJS_URL oraz reguły reverse proxy.",
     )
 
-    # 4. Container-to-container DNS & callback reachability
+    editor_ok, detail = _check_editor_page(runner, port)
+    add_check("onlyoffice_editor", "Strona edytora dokumentów OnlyOffice", editor_ok, detail,
+              "Porównaj konfigurację nginx z szablonem wtyczki. Ścieżka /onlyoffice/ powinna wystąpić raz.")
+
+    # Check routing separately from the editor, without sending a document or a token.
+    callback = runner.run(
+        ["curl", "-q", "--noproxy", "*", "-sS", "--max-time", "5", "-X", "OPTIONS",
+         "-o", "/dev/null", "-w", "%{http_code}", f"http://127.0.0.1:{port}/onlyoffice/editor-callback/"],
+        timeout=8, check=False,
+    )
+    code = callback.stdout.strip()
+    add_check(
+        "onlyoffice_callback", "Trasa powiadomień o zapisie do Seafile",
+        callback.returncode == 0 and code == "200",
+        f"OPTIONS zwróciło HTTP {code}. Test nie zapisuje dokumentu."
+        if not callback.returncode and re.fullmatch(r"[1-5]\d\d", code) else "Brak odpowiedzi z proxy.",
+        "Skieruj location = /onlyoffice/editor-callback/ do Seafile. Zachowaj pełną ścieżkę w proxy_pass.",
+    )
+
+    # 4. Container-to-container DNS & reachability
     oo_to_sf = runner.run(
         ["docker", "exec", "seafile-onlyoffice", "curl", "-fsS", "--max-time", "5", "http://seafile:80/api2/ping/"],
         timeout=12,
@@ -528,7 +583,7 @@ def diagnose_onlyoffice_integration(runner: CommandRunner) -> dict[str, Any]:
     )
     add_check(
         "intercontainer_callback",
-        "Komunikacja kontenerów OnlyOffice → Seafile (DNS + callback)",
+        "Komunikacja kontenerów OnlyOffice → Seafile (DNS i HTTP)",
         oo_to_sf.returncode == 0 and "pong" in oo_to_sf.stdout.lower(),
         "Połączenie wewnętrzne seafile-net działa" if oo_to_sf.returncode == 0 else (oo_to_sf.stderr.strip() or "brak połączenia"),
         "Upewnij się, że oba kontenery należą do wspólnej sieci seafile-net.",

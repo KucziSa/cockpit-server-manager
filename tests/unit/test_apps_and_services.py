@@ -14,7 +14,7 @@ from backend.core.config import default_config, save_config
 from backend.core.errors import AppError, ConflictError, MountGuardError, SecurityError, ValidationError
 from backend.nginx.manager import render_dashboard_html, save_dashboard_config
 from backend.samba.manager import manage_samba_user, render_managed_shares_conf, save_samba_share
-from backend.seafile.manager import diagnose_onlyoffice_integration, update_seahub_settings
+from backend.seafile.manager import _check_editor_page, diagnose_onlyoffice_integration, render_seafile_nginx_conf, update_seahub_settings
 from backend.system.manager import set_boot_mode, set_power_button_config, system_power_action
 from backend.tailscale.manager import control_tailscale, get_tailscale_status, save_serve_service
 
@@ -114,11 +114,17 @@ class AppsAndServicesTests(unittest.TestCase):
         update_seahub_settings(seahub, onlyoffice_jwt=secret, csrf_origins=["http://nas.local:8080", "https://nas.ts.net:8443"])
         self.assertIn("CUSTOM_SETTING = 'keep-me'", seahub.read_text(encoding="utf-8"))
 
+        callback_code = "200"
         def handler(cmd, _):
+            if cmd[0] == "curl" and cmd[-1].endswith("/onlyoffice/editor-callback/"):
+                self.assertIn("OPTIONS", cmd)
+                return 0, callback_code, ""
             if cmd[0] == "curl" and "api2/ping" in cmd[-1]:
                 return 0, '"pong"', ""
             if cmd[0] == "curl" and "healthcheck" in cmd[-1]:
                 return 0, "true", ""
+            if cmd[0] == "curl" and "documenteditor/main/index.html" in cmd[-1]:
+                return 0, "200 text/html\n", ""
             if cmd[0] == "curl" and "api.js" in cmd[-1]:
                 return 0, "HTTP/1.1 200 OK\n", ""
             if cmd[:3] == ("docker", "exec", "seafile-onlyoffice"):
@@ -132,6 +138,46 @@ class AppsAndServicesTests(unittest.TestCase):
         self.assertTrue(diag["ok"])
         serialized = json.dumps(diag)
         self.assertNotIn(secret, serialized)
+        callback_code = "404"
+        diag = diagnose_onlyoffice_integration(runner)
+        self.assertFalse(diag["ok"])
+        self.assertEqual([c["id"] for c in diag["checks"] if not c["ok"]], ["onlyoffice_callback"])
+
+    def test_onlyoffice_prefix_in_one_header_and_generated_template(self):
+        conf = render_seafile_nginx_conf()
+        self.assertIn("X-Forwarded-Host $http_host/onlyoffice;", conf)
+        self.assertIn('X-Forwarded-Prefix "";', conf)
+        template = Path(__file__).resolve().parents[2] / "templates/nginx/seafile-onlyoffice.conf.example"
+        self.assertEqual(template.read_text(), conf)
+
+    def test_onlyoffice_save_uses_seahub_with_intact_uri(self):
+        conf = render_seafile_nginx_conf(seafile_internal_port=19081, onlyoffice_internal_port=19082)
+        callback = conf.split("location = /onlyoffice/editor-callback/ {", 1)[1].split("}", 1)[0]
+        self.assertIn("proxy_pass http://127.0.0.1:19081;", callback)
+        self.assertIn("proxy_set_header Host $http_host;", callback)
+        editor = conf.split("location ^~ /onlyoffice/ {", 1)[1].split("}", 1)[0]
+        self.assertIn("proxy_pass http://127.0.0.1:19082/;", editor)
+
+    def test_onlyoffice_editor_checks_version_redirect_without_leaving_proxy(self):
+        base = "http://127.0.0.1:8080/onlyoffice/"
+        path = "web-apps/apps/documenteditor/main/index.html"
+        for prefix, status, expected, requests in [
+            (base, "200 text/html; charset=utf-8", True, 2),
+            (base, "404 text/html", False, 2),
+            (base+"onlyoffice/", "200 text/html", False, 1),
+            ("https://other.invalid/", "200 text/html", False, 1),
+        ]:
+            with self.subTest(prefix=prefix,status=status):
+                def handler(cmd, _):
+                    if cmd[-1] == base+path:
+                        return 0, "302 text/html\n"+prefix+"8.1.0-169/"+path, ""
+                    return 0, status+"\n", ""
+                runner = FakeCommandRunner(handler=handler)
+                ok, detail = _check_editor_page(runner,8080)
+                self.assertEqual(ok,expected)
+                self.assertEqual(len(runner.calls),requests)
+                if "onlyoffice/onlyoffice" in prefix:
+                    self.assertIn("Podwójne",detail)
 
     def test_samba_user_roles_no_sudo_password_on_stdin_and_share_validation(self) -> None:
         runner = FakeCommandRunner()

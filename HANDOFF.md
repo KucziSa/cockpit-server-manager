@@ -1,5 +1,9 @@
 # Przekazanie prac z 25 grudnia 2026
 
+## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
+
+Zmieniono backend/seafile/manager.py, templates/nginx/seafile-onlyoffice.conf.example, testy konfiguracji, testy usług i dokumentację. Prefiks edytora pozostaje w X-Forwarded-Host. Powiadomienia o zapisie trafiają z pełną ścieżką do Seahub. Przeszło 99 testów Pythona, 7 Node, kontrola Bash, nginx -t i sprawdzenie trzech edytorów w Chrome. Na Debianie sprawdzono OPTIONS i odrzucenie pustego POST przez Seahub. Aktualizacja wtyczki zachowuje starsze witryny nginx. Następny krok to sprawdzenie zapisu i ponowne otwarcie kopii dokumentu na koncie testowym.
+
 ## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
 
 Dodano backend/seafile/recovery.py, cockpit/modules/seafile-recovery.js i tests/unit/test_seafile_recovery.py. Zmieniono CLI, menedżery aplikacji i Seafile, analizę dysku, formularze, szablon wersji, testy i instrukcje. Bez manifestu wykorzystujemy logi i potwierdzony numer obrazu. Przeszło 96 testów Python, 7 Node, kontrola Bash, Chrome i walidacja Compose. Na Debianie sprawdzono odczyt wersji. Nie uruchamiano rzeczywistych baz. Następny krok to test na izolowanej kopii z poprzednimi hasłami i kluczami JWT.

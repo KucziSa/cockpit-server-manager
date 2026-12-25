@@ -39,6 +39,9 @@ with tempfile.TemporaryDirectory() as tmp:
             assert "192.168.10.11" not in services["seafile"]["extra_hosts"]
             assert services["seafile"]["environment"]["SEAFILE_SERVER_HOSTNAME"] == "192.168.10.11:8181"
             assert "X-Forwarded-Host $http_host/onlyoffice;" in files["nginx/server-manager-seafile.conf"]
+            assert 'proxy_set_header X-Forwarded-Prefix "";' in files["nginx/server-manager-seafile.conf"]
+            callback = files["nginx/server-manager-seafile.conf"].split("location = /onlyoffice/editor-callback/ {", 1)[1].split("}", 1)[0]
+            assert "proxy_pass http://127.0.0.1:18080;" in callback
             # Compose escapes dollars in re-usable config output. Verify the input separately.
             interpolated = subprocess.check_output(["docker", "compose", "config", "--environment"], cwd=work, text=True)
             assert "SEAFILE_ADMIN_PASSWORD=" + password in interpolated.splitlines()

@@ -67,7 +67,8 @@ Najczęstszym źródłem błędów w integracji Seafile + OnlyOffice są:
    - Kontener `onlyoffice` nasłuchuje wyłącznie na `127.0.0.1:16233`.
    - **nginx** na porcie `8080` obsługuje:
      - `/` → proxy do `http://127.0.0.1:18080` (Seafile + `/seafhttp` + WebSocket).
-     - `/onlyoffice/` → proxy do `http://127.0.0.1:16233/` z wymaganymi nagłówkami `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Forwarded-Prefix: /onlyoffice`, `Upgrade`/`Connection` dla WebSocket.
+     - Dokładna ścieżka `/onlyoffice/editor-callback/` → Seahub na `http://127.0.0.1:18080`. Pełna ścieżka i podpis są przekazywane do Seafile.
+     - `/onlyoffice/` → proxy do `http://127.0.0.1:16233/` z nagłówkami `X-Forwarded-Host: $http_host/onlyoffice`, `X-Forwarded-Proto` oraz `Upgrade` i `Connection` dla WebSocket. Nginx usuwa `X-Forwarded-Prefix`, aby OnlyOffice nie dodawał ścieżki drugi raz.
    - Zastane proxy na porcie 6233 wymaga porównania z nową konfiguracją.
 3. **Dostęp lokalny (LAN) oraz zdalny przez Tailscale (HTTPS)**:
    - W trybie **Tailscale HTTPS (rekomendowany dla pracy zdalnej i lokalnej przez tailnet)**:

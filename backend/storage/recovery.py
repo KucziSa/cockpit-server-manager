@@ -109,18 +109,20 @@ def analyze_recovery_state(
     }
     if sf_info["found"]:
         from ..seafile.manager import load_seafile_versions
-        versions = load_seafile_versions()
-        if (not sf_info["data_present"] or not sf_info["mysql_present"] or not sf_info["seahub_settings_present"]
-                or not sf_info["mariadb_version"].startswith(versions["mariadb_image"].split(":")[1] + ".")
-                or sf_info["onlyoffice_postgres_version"] != versions["onlyoffice_postgres_image"].split(":")[1]
-                or sf_meta.get("version") != versions["default_version"]
-                or sf_meta.get("onlyoffice_version") != versions["onlyoffice_version"]):
-            sf_plan["missing_requirements"].append("Sprawdź kompletność danych i zgodność wersji baz oraz aplikacji.")
-        if not sf_secret_file.is_file():
-            sf_plan["missing_requirements"].append(
-                "Brak zachowanego pliku sekretów Seafile (MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD, JWT) — podaj je ręcznie."
-            )
-        sf_plan["can_auto_recover"] = len(sf_plan["missing_requirements"]) == 0
+        from ..seafile.recovery import public_recovery
+        hints = public_recovery(mp,scan,load_seafile_versions())
+        if hints.get("error"):
+            sf_plan["missing_requirements"].append(hints["error"])
+        else:
+            sf_plan.update(recorded_app_version=hints["seafile_version"],
+                           recorded_onlyoffice_version=hints["onlyoffice_version"])
+            if not hints["seafile_version"] or not hints["onlyoffice_version"]:
+                sf_plan["missing_requirements"].append("Wpisz brakujące wersje z poprzedniej instalacji w zakładce Seafile.")
+            elif hints["legacy"]:
+                sf_plan["missing_requirements"].append("Potwierdź wykryte wersje w zakładce Seafile.")
+            if hints["missing"]:
+                sf_plan["missing_requirements"].append("Uzupełnij z poprzedniego .env pola " + ", ".join(hints["missing"]))
+        sf_plan["can_auto_recover"] = not sf_plan["missing_requirements"]
 
     return {
         "ready": True,

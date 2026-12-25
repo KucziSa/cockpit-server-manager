@@ -1,5 +1,10 @@
 # Zadania po przeglądzie z 25 grudnia 2026
 
+## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
+
+- [x] Rozpoznawanie wersji Seafile i OnlyOffice oraz ręczne uzupełnianie braków.
+- [ ] Sprawdzenie logowania, podglądu i edycji dokumentów na izolowanej kopii starego zestawu.
+
 ## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
 
 - [x] Wykrywanie wersji z historii Immich i blokowanie niezgodnego obrazu.

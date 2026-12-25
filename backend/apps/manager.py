@@ -152,12 +152,19 @@ def get_app_status(runner: CommandRunner, app_id: str, *, docker_data=None) -> d
         install_state = "partial"
         runtime_state = "partial"
 
+    setup = {}
+    if app_id == "immich" and data_scan:
+        setup = public_settings(mp, data_scan)
+    elif app_id == "seafile" and has_data and install_state in ("recovery_needed","not_installed_data_found"):
+        from ..seafile.manager import load_seafile_versions
+        from ..seafile.recovery import public_recovery
+        setup = public_recovery(mp, data_scan, load_seafile_versions())
     primary = app_container(app_containers, spec["primary_container"])
     detected_version = (primary or {}).get("image_tag") or app_cfg.get("version") or ""
 
     return {
         "app": app_id,
-        "setup": public_settings(mp, data_scan) if app_id == "immich" and data_scan else {},
+        "setup": setup,
         "external": any(not c["managed"] for c in app_containers),
         "log_container": primary.get("name", ""),
         "existing": availability(app_id, app_containers) if app_containers and any(not c["managed"] for c in app_containers) else None,

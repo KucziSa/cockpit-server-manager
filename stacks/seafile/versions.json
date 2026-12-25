@@ -1,6 +1,6 @@
 {
   "app": "seafile",
-  "default_version": "13.0.12",
+  "default_version": "13.0.32",
   "seafile_image_repo": "seafileltd/seafile-mc",
   "onlyoffice_version": "8.3.3",
   "onlyoffice_image_repo": "onlyoffice/documentserver",

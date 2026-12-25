@@ -1,5 +1,9 @@
 # Stan projektu 25 grudnia 2026
 
+## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
+
+Odzyskiwanie Seafile obsługuje również dotychczasowe dane bez wersji w manifeście. Formularz pokazuje wykryte wydania i przyjmuje brakujące numery.
+
 ## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
 
 W formularzu odzyskiwania pole wersji jest opcjonalne. Panel pobiera obrazy aplikacji po sprawdzeniu historii zachowanej bazy.

@@ -20,3 +20,13 @@
 3. Stary plik `.env` możesz wskazać w rozwijanej sekcji formularza. Przeglądarka wczyta wybrane pola i porówna ścieżki. Na Macu skrót ⌘ ⇧ . pokazuje ukryte pliki. Generator ZIP w zakładce Instalacja tworzy losowe hasła dla nowych instalacji.
 4. Zostaw wersję pustą, aby odczytać ostatnie wydanie z historii bazy. Po potwierdzeniu panel wygeneruje Compose, uruchomi samą bazę i sprawdzi połączenie. Wpisany numer lub kanał musi zgadzać się z historią. Przy rozbieżności wyczyść pole wersji i ponów odzyskiwanie po sprawdzeniu właściwej bazy. Panel zapisze potwierdzony numer w `.env` przed pobraniem obrazów aplikacji. Przetestuj zdjęcia i pobierz prywatny ZIP. [Przejście na v4](../README.md#działające-immich-v3-z-postgresql-14) uruchom osobno.
 5. Jeśli zachował się jedynie zrzut SQL, najpierw [przywróć bazę zgodnie z instrukcją Immich](https://docs.immich.app/administration/backup-and-restore/). Formularz wymaga istniejącego klastra. Po błędzie migracji przejrzyj konsolę zadania, logi bazy oraz zawartość katalogu kopii. Nie uruchamiaj starego obrazu na zmienionym klastrze i nie usuwaj katalogów migracyjnych.
+
+## Odzyskiwanie Seafile i OnlyOffice
+
+Wybierz **Seafile → Odzyskaj istniejącą instalację**. Jeśli panel pokazuje oba numery wersji, pozostaw pola puste. Jeżeli brakuje jednego numeru, wpisz tylko ten z poprzedniej instalacji. Sprawdź podsumowanie przed potwierdzeniem. Wczytaj dotychczasowy plik `.env` albo podaj brakujące hasła baz i klucze JWT w formularzu.
+
+1. Przed rozpoczęciem zabezpiecz bibliotekę, ustawienia i obie bazy na oddzielnym nośniku. Wybierz właściwy dysk bez formatowania.
+2. Panel odczyta manifest i plik `.server-manager/secrets/seafile.env`. Dodatkowo sprawdzi końcówki dzienników `seahub.log`, `seafile-monitor.log` i `documentserver/docservice/out.log`. Stary monitor może wskazywać wcześniejszą poprawkę. Porównaj propozycję z poprzednią konfiguracją.
+3. Obsługiwany układ obejmuje Seafile 13.0.x, OnlyOffice 8.1.0.1 lub 8.3.3, MariaDB 10.11 i PostgreSQL 15. Dla wcześniejszego Compose wpis OnlyOffice 8.1.0 build 169 odpowiada tagowi 8.1.0.1. Podaj dokładne numery, bez `latest`. Konflikt z wykrytą wersją zatrzyma zadanie.
+4. Formularz wczytuje z pliku lokalne wartości `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD`, `SEAFILE_JWT`, `ONLYOFFICE_JWT` i `ONLYOFFICE_DB_PASSWORD`. Rozpoznaje też dokładne tagi z `SEAFILE_IMAGE` oraz `ONLYOFFICE_IMAGE`. Zachowaj poufność pliku. Hasła do kont administratorów nie zastąpią haseł baz.
+5. Sprawdź host, port i autostart. Wybierz **Dalej**, sprawdź wersje i potwierdź odzyskanie. Po uruchomieniu sprawdź logowanie, dostęp do bibliotek i edycję kopii dokumentu. Pobierz prywatny ZIP. Aktualizację wykonaj osobno.

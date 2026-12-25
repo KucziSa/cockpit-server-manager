@@ -58,7 +58,7 @@ export async function renderWizard(root, ctx) {
         ),
         el('div', { class: 'alert' },
           el('strong', { text: 'Seafile + OnlyOffice' }),
-          el('span', { text: rec.apps.seafile.data_found ? `Dane znalezione • MariaDB: ${rec.apps.seafile.detected_mariadb_version || 'wykryto'} • OnlyOffice: ${rec.apps.seafile.onlyoffice_present ? 'tak' : 'nie'}` : 'Brak danych Seafile na dysku.' }),
+          el('span', { text: rec.apps.seafile.data_found ? `Seafile ${rec.apps.seafile.recorded_app_version || '—'} • MariaDB ${rec.apps.seafile.detected_mariadb_version || '—'} • OnlyOffice ${rec.apps.seafile.recorded_onlyoffice_version || '—'}` : 'Brak danych Seafile na dysku.' }),
           rec.apps.seafile.missing_requirements?.length
             ? el('span', { text: 'Braki: ' + rec.apps.seafile.missing_requirements.join(' ') })
             : null,

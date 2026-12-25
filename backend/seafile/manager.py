@@ -10,6 +10,7 @@ import re
 import time
 from typing import Any, Callable
 
+from .recovery import REQUIRED, confirmed_versions, inspect_recovery, saved_values
 from ..apps.manager import (
     update_images,
     get_app_status,
@@ -151,7 +152,7 @@ def update_seahub_settings(
     )
     pattern = re.compile(re.escape(SEAHUB_BLOCK_START) + r".*?" + re.escape(SEAHUB_BLOCK_END), re.S)
     if pattern.search(existing):
-        new_text = pattern.sub(block, existing)
+        new_text = pattern.sub(lambda _: block, existing)
     else:
         sep = "\n\n" if existing and not existing.endswith("\n\n") else ""
         new_text = existing + sep + block + "\n"
@@ -209,6 +210,7 @@ def install_seafile(
     autostart: bool = True,
     recovery_mode: bool = False,
     secrets_override: dict[str, str] | None = None,
+    recovery_versions: dict[str, str] | None = None,
     log: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """Install or recover the full Seafile + OnlyOffice stack with unified proxy and JWT."""
@@ -240,26 +242,25 @@ def install_seafile(
                 details={"seafile_scan": scan["seafile"]},
             )
 
-        if recovery_mode:
-            state = scan["seafile"]
-            saved = ((scan["portable_manifest"] or {}).get("apps") or {}).get("seafile", {})
-            if not state["data_present"] or not state["mysql_present"] or not state["seahub_settings_present"]:
-                raise ConflictError("Niekompletne dane Seafile. Sprawdź katalog biblioteki, konfigurację i bazę.")
-            if not state["mariadb_version"].startswith(meta["mariadb_image"].split(":")[1] + "."):
-                raise ConflictError("Nie potwierdzono zgodności wersji MariaDB z tym zestawem.")
-            if state["onlyoffice_postgres_version"] != meta["onlyoffice_postgres_image"].split(":")[1]:
-                raise ConflictError("Nie potwierdzono zgodności PostgreSQL OnlyOffice.")
-            if saved.get("version") != meta["default_version"] or saved.get("onlyoffice_version") != meta["onlyoffice_version"]:
-                raise ConflictError("Brak potwierdzenia zgodności wersji Seafile i OnlyOffice w manifeście dysku.")
-        # Load preserved secrets if recovering
+        preserved = {}
         overrides = secrets_override or {}
-        secret_backup = portable_dir(mp) / "secrets" / "seafile.env"
-        preserved = parse_dotenv(secret_backup.read_text(encoding="utf-8")) if (recovery_mode and secret_backup.is_file()) else {}
+        if recovery_mode:
+            plan = inspect_recovery(mp, scan, meta)
+            sf, office = confirmed_versions(plan, recovery_versions)
+            meta = dict(meta, default_version=sf, onlyoffice_version=office)
+            preserved = saved_values(mp)
+            if log:
+                log(f"Odzyskiwanie Seafile {meta['default_version']} i OnlyOffice {meta['onlyoffice_version']}.")
+            if not isinstance(overrides,dict) or set(overrides)-set(REQUIRED):
+                raise ConflictError("Nieznane pola odzyskiwania Seafile.")
+            missing = [key for key in plan["missing"] if not overrides.get(key)]
+            if missing:
+                raise AppError("Wczytaj stary .env albo uzupełnij pola " + ", ".join(missing), code="MISSING_SECRET")
+            for key in REQUIRED:
+                validate_password(overrides.get(key) or preserved.get(key), key, min_len=1)
 
         def _pick_secret(key: str, default_len: int = 24) -> str:
             val = overrides.get(key) or preserved.get(key) or ""
-            if recovery_mode and not val:
-                raise AppError(f"Brak wymaganego sekretu {key} w trybie odzyskiwania Seafile.", code="MISSING_SECRET")
             return val or generate_secret(default_len)
 
         mysql_root = _pick_secret("MYSQL_ROOT_PASSWORD")
@@ -316,6 +317,10 @@ def install_seafile(
         sdir = ensure_dir(stack_dir_for("seafile"), mode=0o700)
         src_stack = get_plugin_root() / "stacks" / "seafile"
         compose_dest = sdir / "compose.yaml"
+        if recovery_mode:
+            for path in (compose_dest, sdir / ".env"):
+                if path.is_file() and not path.is_symlink():
+                    backup_file(path, get_backup_dir() / "seafile", prefix="pre-recovery-")
         atomic_write_text(compose_dest, (src_stack / "compose.yaml").read_text(encoding="utf-8"), mode=0o600)
 
         atomic_write_text(sdir / ".env", env_text, mode=0o600)
@@ -326,17 +331,18 @@ def install_seafile(
         runner.run([*compose_cmd, "config", "-q"], cwd=sdir, timeout=30)
 
         if log:
-            log("4/8 Konfiguracja reverse proxy nginx (Seafile '/' + OnlyOffice '/onlyoffice/')…")
+            log(f"4/8 Pobieranie obrazów Seafile ({meta['default_version']}) i OnlyOffice ({meta['onlyoffice_version']})…")
+        runner.run([*compose_cmd, "pull"], cwd=sdir, timeout=2400, log=log)
+        verify_mount_guard(runner, app="seafile")
+        if recovery_mode:
+            backup_file(mp/"seafile/data/seafile/conf/seahub_settings.py", get_backup_dir()/"seafile", prefix="pre-start-")
+        if log:
+            log("5/8 Konfiguracja reverse proxy nginx (Seafile '/' + OnlyOffice '/onlyoffice/')…")
         _install_nginx_site(
             runner,
             "server-manager-seafile.conf",
             render_seafile_nginx_conf(listen_port=validated_port),
         )
-
-        if log:
-            log(f"5/8 Pobieranie obrazów Seafile ({meta['default_version']}) i OnlyOffice ({meta['onlyoffice_version']})…")
-        runner.run([*compose_cmd, "pull"], cwd=sdir, timeout=2400, log=log)
-        verify_mount_guard(runner, app="seafile")
 
         if log:
             log("6/8 Instalacja dedykowanej jednostki systemd (server-manager-seafile.service)…")
@@ -424,8 +430,11 @@ def update_seafile(
             ("SEAFILE_IMAGE", meta["seafile_image_repo"], sf_ver, meta["default_version"]),
             ("ONLYOFFICE_IMAGE", meta["onlyoffice_image_repo"], oo_ver, meta["onlyoffice_version"]),
         ):
-            current = env_data.get(name, "").removeprefix(repo + ":")
-            if (target != pinned or not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", current)
+            image = env_data.get(name, "")
+            current = image.removeprefix(repo + ":")
+            legacy_oo = name == "ONLYOFFICE_IMAGE" and current == "8.1.0.1"
+            if (not image.startswith(repo + ":") or target != pinned
+                    or not (legacy_oo or re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", current))
                     or current.split(".")[0] != target.split(".")[0]
                     or tuple(map(int, current.split("."))) > tuple(map(int, target.split(".")))):
                 raise ConflictError("Zmiana głównej wersji, cofnięcie lub nieznany obraz wymaga osobnego planu migracji.")

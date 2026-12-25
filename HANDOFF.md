@@ -1,5 +1,9 @@
 # Przekazanie prac z 25 grudnia 2026
 
+## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
+
+Dodano backend/seafile/recovery.py, cockpit/modules/seafile-recovery.js i tests/unit/test_seafile_recovery.py. Zmieniono CLI, menedżery aplikacji i Seafile, analizę dysku, formularze, szablon wersji, testy i instrukcje. Bez manifestu wykorzystujemy logi i potwierdzony numer obrazu. Przeszło 96 testów Python, 7 Node, kontrola Bash, Chrome i walidacja Compose. Na Debianie sprawdzono odczyt wersji. Nie uruchamiano rzeczywistych baz. Następny krok to test na izolowanej kopii z poprzednimi hasłami i kluczami JWT.
+
 ## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
 
 Zmieniono backend/immich/settings.py, backend/immich/manager.py, cockpit/modules/immich.js, testy kreatora, dysku, instalatora i przeglądarki oraz instrukcje. Wersję wybiera historia bazy. Przeszło 88 testów Python, 6 Node, kontrola Bash, testy Chrome z symulacją i Compose dla obu dysków. Nie sprawdzono pełnego startu z rzeczywistą biblioteką. Przy już istniejących kontenerach trzeba osobno zweryfikować konfigurację. Następny krok to próba odzyskania na izolowanej kopii.

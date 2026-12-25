@@ -1,5 +1,9 @@
 # DECISIONS.md — Rejestr decyzji architektonicznych (ADR)
 
+## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
+
+Wersje odczytujemy z manifestu, przenośnego pliku seafile.env lub logów. Numery baz służą wyłącznie do sprawdzenia zgodności. Nazwy repozytoriów obrazów są stałe. Brakujący numer może podać administrator. Rozbieżność z wykrytą wersją blokuje zapis.
+
 ## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
 
 W czasie odzyskiwania odczytujemy najnowszy wpis public.version_history przez zapytanie tylko do odczytu. Zapisany numer w starym pliku może być nieaktualny. Wpisany numer lub kanał służy wyłącznie do porównania.

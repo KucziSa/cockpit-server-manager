@@ -1,5 +1,9 @@
 # TESTING.md — Strategia testowania, wyniki i procedury
 
+## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
+
+Przeszło 96 testów Python, 7 Node, kontrola Bash, Chrome z symulacją Cockpita oraz walidacja Compose dla obu trybów dysku. Sprawdzono rozpoznawanie wersji na Debianie bez uruchamiania usług. Testy obejmują brak jednej lub obu wersji, import .env, potwierdzenie, anulowanie, starszy wpis monitora i blokadę cofnięcia. Start rzeczywistych usług Seafile i OnlyOffice pozostaje do sprawdzenia.
+
 ## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
 
 Przeszło 88 testów Python, 6 Node, kontrola Bash, Chrome z symulacją Cockpita oraz walidacja Compose dla obu dysków. Potwierdzono wysłanie pustego pola, blokadę niezgodności oraz odczyt wersji zapytaniem na PostgreSQL 14. Nie przeprowadzano migracji produkcyjnej.

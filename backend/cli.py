@@ -119,6 +119,7 @@ def install_application(runner, module, payload, log):
             autostart=bool(payload.get("autostart", True)),
             recovery_mode=bool(payload.get("recovery_mode", False)),
             secrets_override=payload.get("secrets_override"),
+            recovery_versions=payload.get("recovery_versions"),
             log=log,
         )
 

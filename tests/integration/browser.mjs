@@ -23,6 +23,8 @@ const mock=(config)=>{
   replies['apps/list'].system_disk=disk;
   replies['storage/list'].system_disk=disk;
   window.calls=[];
+  window.seafileRestore=(manual=false)=>Object.assign(apps[1],{installed:false,install_state:'not_installed_data_found',
+    setup:{seafile_version:'13.0.32',onlyoffice_version:manual?'':'8.1.0.1',legacy:true,missing:['MYSQL_PASSWORD']}});
   window.immichState=(mode)=>{
     const app=apps[0];
     const restore=mode==='restore',external=mode==='external';
@@ -128,6 +130,28 @@ try {
   await page.locator('#dialog-foot [type=submit]').click();
   await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='seafile/install' && v.storage_uuid==='system-123' && v.port===8181 && v.admin_email==='test@example.org'));
   assert.equal(await page.locator('[name=admin_password]').count(),0);
+  await page.evaluate(()=>window.seafileRestore(true));
+  await visit('seafile');
+  await page.getByText('Odzyskaj istniejącą instalację').click();
+  assert.equal(await page.locator('[name=seafile_version]').evaluate(el=>el.required),false);
+  assert.equal(await page.locator('[name=onlyoffice_version]').evaluate(el=>el.required),true);
+  await page.fill('[name=onlyoffice_version]','8.1.0.1');
+  await page.fill('[name=MYSQL_PASSWORD]','ExampleOnly123');
+  await page.locator('#dialog-foot [type=submit]').click();
+  await page.getByText('Odzyskać Seafile 13.0.32 i OnlyOffice 8.1.0.1?').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>window.calls.some(([k,v])=>k==='seafile/install' && v.recovery_mode)),false);
+  await page.evaluate(()=>window.seafileRestore());
+  await visit('seafile');
+  await page.getByText('Seafile 13.0.32 · OnlyOffice 8.1.0.1',{exact:true}).waitFor();
+  await page.getByText('Odzyskaj istniejącą instalację').click();
+  assert.equal(await page.locator('[name=MYSQL_PASSWORD]').evaluate(el=>el.required),true);
+  await page.locator('input[type=file]').setInputFiles({name:'.env',mimeType:'text/plain',buffer:Buffer.from('MYSQL_PASSWORD=ExampleOnly123')});
+  await page.getByText(/Wczytano dane/).waitFor();
+  await page.locator('#dialog-foot [type=submit]').click();
+  await page.getByText('Mam kopię, odzyskaj').click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='seafile/install' && v.recovery_mode &&
+    v.recovery_versions.onlyoffice_version==='8.1.0.1' && v.secrets_override.MYSQL_PASSWORD==='ExampleOnly123' && !v.MYSQL_PASSWORD));
   await visit('immich');
   await page.getByText('Zainstaluj immich',{exact:true}).click();
   await page.locator('#dialog-foot [type=submit]').click();

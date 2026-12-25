@@ -115,6 +115,10 @@ Wybierz stary dysk **bez formatowania** i kliknij **Immich → Odzyskaj istniej�
 
 **Pozostaw pole wersji puste.** Po uruchomieniu samej bazy panel odczyta ostatni wpis z tabeli `public.version_history` i pobierze tę dokładną wersję Immich. Wpisany numer lub kanał, np. `v3`, musi zgadzać się z historią. Jeśli stary plik `.env` zawiera błędny numer, wyczyść pole po imporcie. Przy braku wiarygodnego wpisu panel zablokuje start. Sprawdź wtedy nazwę bazy, dostęp do historii i kopię zapasową.
 
+### Odzyskiwanie Seafile i OnlyOffice
+
+Wybierz **Seafile → Odzyskaj istniejącą instalację**. Jeśli panel pokazuje oba numery wersji, pozostaw pola puste. Jeżeli brakuje jednego numeru, wpisz tylko ten z poprzedniej instalacji. Sprawdź podsumowanie przed potwierdzeniem. Wczytaj dotychczasowy plik `.env` albo podaj brakujące hasła baz i klucze JWT w formularzu. [Instrukcja odzyskiwania](docs/RECOVERY.md#odzyskiwanie-seafile-i-onlyoffice) opisuje obsługiwane wersje.
+
 ### Działające Immich v3 z PostgreSQL 14
 
 **Aktualizuj** pozostaje w bieżącej serii. Dopiero poniższa procedura zmienia wersję główną. Przejrzyj [zmiany w Immich v4](https://immich.app/blog/v4-migration) i [zasady wykonywania kopii](https://docs.immich.app/administration/backup-and-restore/).

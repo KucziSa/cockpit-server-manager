@@ -2,6 +2,7 @@
  * Sekcja 4: Aplikacje (Immich oraz Seafile + OnlyOffice)
  * Niezależny autostart, 9-stanowa diagnostyka, instalacja, aktualizacje, 3-trybowe odinstalowanie.
  */
+import {secretFields, importSeafileEnv} from './seafile-recovery.js';
 import {dataDiskCard} from '../components/data-disk.js';
 import { callBackend } from '../components/api.js';
 import { clear, el, pill } from '../components/dom.js';
@@ -108,7 +109,17 @@ function buildAppCard(app, hwaccelInfo, ctx, detail = false) {
     actions.append(composeUpdateButton(app.app, app, ctx));
   } else if (!app.installed || app.install_state === 'not_installed_data_found' || app.install_state === 'recovery_needed') {
     const isRecovery = app.install_state === 'not_installed_data_found' || app.install_state === 'recovery_needed';
-    const blocked = app.app==='immich' && isRecovery && (!app.setup?.library || !['14','19'].includes(app.setup.pg));
+    const sf=app.app==='seafile' && isRecovery;
+    const hint=app.setup || {};
+    const versionLabel='Seafile '+(hint.seafile_version || '—')+' · OnlyOffice '+(hint.onlyoffice_version || '—');
+    const blocked = sf ? Boolean(hint.error || !Array.isArray(hint.missing))
+      : isRecovery && (!hint.library || !['14','19'].includes(hint.pg));
+    if(sf) actions.append(el('div',{class:'app-update-guide'},
+      el('strong',{text:blocked?'Sprawdź dane Seafile':versionLabel}),
+      el('span',{text:blocked?hint.error || 'Odśwież panel po aktualizacji wtyczki.':
+        (!hint.seafile_version || !hint.onlyoffice_version?'Podaj brakującą wersję w formularzu. ':
+          hint.legacy?'Brak pełnego manifestu. Porównaj wersje z poprzednią instalacją. ':'')+
+        (hint.missing.length?'Wczytaj poprzedni .env lub uzupełnij pola '+hint.missing.join(', ')+'.':'Znaleziono zapisane hasła i klucze.')})));
     if(app.app==='immich') actions.append(el('div',{class:'app-update-guide'},
       el('strong',{text:isRecovery?'Odzyskiwanie • PostgreSQL '+(app.setup?.pg || 'nieznany'):'Start od zera'}),
       el('span',{text:blocked?'Sprawdź bibliotekę i kompletny katalog PostgreSQL 14 lub 19. Nie twórz nowej bazy w miejscu istniejącej.':
@@ -128,19 +139,38 @@ function buildAppCard(app, hwaccelInfo, ctx, detail = false) {
             ['tailscale_dns','MagicDNS (opcjonalnie)','text'],['tailscale_https_port','Port HTTPS w Tailscale','number',{...ports,value:8443}]);
           if (!isRecovery) fields.push(['admin_email','E-mail administratora Seafile','email',{required:true}],
             ['admin_password','Hasło administratora (min. 12 znaków)','password',{required:true,minlength:12}]);
-          else for (const name of ['MYSQL_ROOT_PASSWORD','MYSQL_PASSWORD','SEAFILE_JWT','ONLYOFFICE_JWT','ONLYOFFICE_DB_PASSWORD']) {
-            fields.push([name,name,'password']);
+          else {
+            for(const [key,name,example] of [['seafile_version','Seafile','13.0.x'],['onlyoffice_version','OnlyOffice','8.1.0.1 lub 8.3.3']]) {
+              const detected=hint[key];
+              fields.push([key,'Wersja '+name+(detected?' (opcjonalnie)':' (wymagana)'),'text',{
+                required:!detected,placeholder:detected?'Wykryto '+detected:example,
+                pattern:detected?detected.replaceAll('.','[.]'):key==='seafile_version'?'13[.]0[.](0|[1-9][0-9]{0,3})':'8[.](1[.]0[.]1|3[.]3)',
+                title:detected?'Zostaw puste lub wpisz '+detected:'Sprawdź wersję w poprzednim Compose. '+example}]);
+            }
+            for (const [name,label] of Object.entries(secretFields)) {
+              const required=hint.missing.includes(name);
+              fields.push([name,label,'password',{required,placeholder:required?name:'Zachowaj zapisane dane'}]);
+            }
           }
           const title = (isRecovery ? 'Odzyskiwanie ' : 'Instalacja ') + app.display_name;
           const payload = await askFields(title, 'Dane w ' + app.data_path + '. Panel automatycznie pobierze brakujący Docker Engine i Compose ze stabilnego repozytorium. ' +
-            (isRecovery ? 'Wpisz tylko brakujące dane. Puste pola haseł wykorzystają zachowane sekrety. Wymagana jest zgodna wersja baz.' :
+            (isRecovery ? versionLabel+'. Wykryte wersje zostaw puste. Podaj tylko brakujące numery ze starej instalacji, hasła baz i klucze JWT.' :
             'OnlyOffice i Seafile otrzymają wspólny, automatycznie wygenerowany klucz JWT.'),
-            fields, isRecovery ? 'Odzyskaj' : 'Zainstaluj');
+            fields, isRecovery ? 'Dalej' : 'Zainstaluj',false,sf?controls=>importSeafileEnv(controls,app):null);
           if (!payload) return;
           payload.recovery_mode = isRecovery;
           payload.storage_uuid = app.storage_uuid;
           payload.data_path = app.data_path;
           if (app.app === 'seafile' && isRecovery) {
+            const seafile_version=payload.seafile_version || hint.seafile_version;
+            const onlyoffice_version=payload.onlyoffice_version || hint.onlyoffice_version;
+            delete payload.seafile_version;
+            delete payload.onlyoffice_version;
+            const ok=await confirmDialog({title:'Odzyskać Seafile '+seafile_version+' i OnlyOffice '+onlyoffice_version+'?',message:'Dane w '+app.data_path+' · port '+payload.port,
+              details:'Potwierdź zgodność wersji ze starą instalacją i kopię biblioteki oraz obu baz. Uruchomienie może zmienić bazy i konfigurację.',
+              confirmText:'Mam kopię, odzyskaj',danger:true});
+            if(!ok) return;
+            payload.recovery_versions={seafile_version,onlyoffice_version};
             payload.secrets_override = {};
             for (const key of Object.keys(payload)) if (/^[A-Z_]+$/.test(key)) {
               if (payload[key]) payload.secrets_override[key] = payload[key];

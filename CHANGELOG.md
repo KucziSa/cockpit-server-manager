@@ -1,5 +1,9 @@
 # CHANGELOG.md — Historia zmian
 
+## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
+
+Dodano automatyczny odczyt wersji, opcjonalne pola w formularzu i import starego pliku .env. Odzyskiwanie przypina poprzednie obrazy i sprawdza ich wersje ponownie przed zapisem. Nowe instalacje i aktualizacje używają Seafile 13.0.32. OnlyOffice 8.1.0.1 można odzyskać i później oddzielnie uruchomić aktualizację zestawu.
+
 ## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
 
 Odzyskiwanie Immich przypina wydanie z bazy. Pole wersji można zostawić puste. Rozbieżność zatrzymuje start przed instalacją jednostki systemd.

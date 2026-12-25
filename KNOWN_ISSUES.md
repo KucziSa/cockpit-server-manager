@@ -1,5 +1,9 @@
 # Ograniczenia wersji z 25 grudnia 2026
 
+## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
+
+Dzienniki mogą zawierać historyczne wpisy. Potwierdź numery na podstawie ostatniego używanego Compose lub kopii. Wspierany zestaw obejmuje Seafile 13.0.x, OnlyOffice 8.1.0.1 albo 8.3.3, MariaDB 10.11 i PostgreSQL 15. Dane logowania baz i klucze JWT wymagają osobnej kopii.
+
 ## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
 
 Historia wersji musi zawierać rozpoznawalny numer stabilnego wydania. Po przerwanej migracji schemat może wyprzedzać ostatni zapis. Formularz nie naprawia automatycznie wcześniej utworzonych kontenerów.

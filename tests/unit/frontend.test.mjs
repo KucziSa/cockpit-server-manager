@@ -69,3 +69,14 @@ test('optional Immich env accepts known literals and excludes other keys',()=>{
   assert.throws(()=>readPrevious(text+'\nUPLOAD_LOCATION=/wrong','/disk/immich'));
   assert.throws(()=>readPrevious(text+'\nDB_PASSWORD=second','/disk/immich'));
 });
+
+import {readSeafileEnv} from '../../cockpit/modules/seafile-recovery.js';
+test('Seafile recovery imports only recognised literal fields for this disk',()=>{
+  assert.deepEqual(readSeafileEnv("MYSQL_PASSWORD='pass #a'\nONLYOFFICE_JWT=example\nOTHER=ignored",'/test'),
+    {MYSQL_PASSWORD:'pass #a',ONLYOFFICE_JWT:'example'});
+  assert.deepEqual(readSeafileEnv("SEAFILE_IMAGE=seafileltd/seafile-mc:13.0.32\nONLYOFFICE_IMAGE=onlyoffice/documentserver:8.1.0.1",'/test'),
+    {seafile_version:'13.0.32',onlyoffice_version:'8.1.0.1'});
+  for(const invalid of ['MYSQL_PASSWORD=${CMD}', 'MYSQL_PASSWORD=a\nMYSQL_PASSWORD=b','DATA_ROOT=/other\nSEAFILE_JWT=a','DB_PASSWORD=a']){
+    assert.throws(()=>readSeafileEnv(invalid,'/test'));
+  }
+});

@@ -2,7 +2,7 @@
 
 ## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
 
-Aktualizator wtyczki pozostawia istniejące pliki nginx. Dla wcześniejszych konfiguracji sprawdź instrukcję w README. Wynik HTTP 200 dla OPTIONS potwierdza dostępność trasy. Weryfikacja podpisu JWT i utrwalenie treści wymagają osobnego testu zapisu.
+Aktualizator wtyczki pozostawia istniejące pliki nginx. Dla wcześniejszych konfiguracji sprawdź instrukcję w README. Kontrola trasy zapisu sprawdza plik witryny wtyczki i port 18080. Własne proxy wymaga osobnego sprawdzenia. Weryfikacja podpisu JWT i utrwalenie treści wymagają osobnego testu zapisu.
 
 ## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
 

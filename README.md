@@ -184,7 +184,7 @@ W tym samym bloku `server` przed `location ^~ /onlyoffice/` dodaj poniższą reg
     }
 ```
 
-Porównaj konfigurację z [pełnym szablonem](templates/nginx/seafile-onlyoffice.conf.example). Po zapisaniu zmian wykonaj `sudo nginx -t && sudo systemctl reload nginx`. W **Seafile → Diagnostyka OnlyOffice** sprawdź „Trasę powiadomień o zapisie do Seafile”. Diagnostyka wysyła żądanie OPTIONS bez dokumentu. Aby potwierdzić zapis, dopisz zdanie w kopii pliku, zapisz, zamknij edytor i po kilkunastu sekundach ponownie otwórz kopię z biblioteki.
+Porównaj konfigurację z [pełnym szablonem](templates/nginx/seafile-onlyoffice.conf.example). Po zapisaniu zmian wykonaj `sudo nginx -t && sudo systemctl reload nginx`. W **Seafile → Diagnostyka OnlyOffice** sprawdź „Trasę powiadomień o zapisie do Seafile”. Diagnostyka sprawdza regułę w pliku aktywnej witryny wtyczki z domyślnym portem 18080. Przy własnym proxy sprawdź regułę ręcznie. Aby potwierdzić zapis, dopisz zdanie w kopii pliku, zapisz, zamknij edytor i po kilkunastu sekundach ponownie otwórz kopię z biblioteki.
 
 ## Aktualizacja, diagnostyka i odinstalowanie wtyczki
 

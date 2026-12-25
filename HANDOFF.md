@@ -2,7 +2,7 @@
 
 ## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
 
-Zmieniono backend/seafile/manager.py, templates/nginx/seafile-onlyoffice.conf.example, testy konfiguracji, testy usług i dokumentację. Prefiks edytora pozostaje w X-Forwarded-Host. Powiadomienia o zapisie trafiają z pełną ścieżką do Seahub. Przeszło 99 testów Pythona, 7 Node, kontrola Bash, nginx -t i sprawdzenie trzech edytorów w Chrome. Na Debianie sprawdzono OPTIONS i odrzucenie pustego POST przez Seahub. Aktualizacja wtyczki zachowuje starsze witryny nginx. Następny krok to sprawdzenie zapisu i ponowne otwarcie kopii dokumentu na koncie testowym.
+Zmieniono backend/seafile/manager.py, templates/nginx/seafile-onlyoffice.conf.example, testy konfiguracji, testy usług i dokumentację. Prefiks edytora pozostaje w X-Forwarded-Host. Powiadomienia o zapisie trafiają z pełną ścieżką do Seahub. Przeszło 99 testów Pythona, 7 Node, kontrola Bash, nginx -t i sprawdzenie trzech edytorów w Chrome. Na Debianie sprawdzono OPTIONS i odrzucenie pustego POST przez Seahub. Aktualizacja wtyczki zachowuje starsze witryny nginx. Po potwierdzeniu zapisu w logach pozostaje ponowne otwarcie kopii dokumentu na koncie testowym. Diagnostyka sprawdza regułę w pliku nginx, ponieważ Seahub loguje błąd dla OPTIONS.
 
 ## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
 

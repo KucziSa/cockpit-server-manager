@@ -2,7 +2,7 @@
 
 ## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
 
-OnlyOffice 8.1 składa przekierowanie z X-Forwarded-Host oraz X-Forwarded-Prefix. Zachowujemy ścieżkę w pierwszym nagłówku i usuwamy drugi. Reguła dokładna dla /onlyoffice/editor-callback/ przekazuje pełne URI do Seahub. Pozostałe żądania pod /onlyoffice/ obsługuje Document Server. Testy proxy korzystają z lokalnego adresu. Dopuszczamy jedno przekierowanie do wersjonowanej ścieżki edytora. OPTIONS sprawdza dostępność trasy zapisu bez przesyłania dokumentu.
+OnlyOffice 8.1 składa przekierowanie z X-Forwarded-Host oraz X-Forwarded-Prefix. Zachowujemy ścieżkę w pierwszym nagłówku i usuwamy drugi. Reguła dokładna dla /onlyoffice/editor-callback/ przekazuje pełne URI do Seahub. Pozostałe żądania pod /onlyoffice/ obsługuje Document Server. Testy proxy korzystają z lokalnego adresu. Dopuszczamy jedno przekierowanie do wersjonowanej ścieżki edytora. Trasę zapisu sprawdzamy w pliku aktywnej witryny. Seahub rejestruje nawet OPTIONS jako błąd powiadomienia.
 
 ## v0.4.2 — Odzyskiwanie Seafile i OnlyOffice
 

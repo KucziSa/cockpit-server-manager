@@ -501,13 +501,26 @@ def _check_editor_page(runner: CommandRunner, port: int) -> tuple[bool, str]:
         target = location
 
 
-def diagnose_onlyoffice_integration(runner: CommandRunner) -> dict[str, Any]:
-    """
-    Comprehensive Seafile ↔ OnlyOffice diagnostics (Section 10.2) without ever exposing JWT secrets:
-    1. Seafile reachability, 2. OnlyOffice healthcheck, 3. Container DNS/inter-container HTTP,
-    4. JWT hash consistency (.env vs seahub_settings.py), 5. api.js asset check,
-    6. HTTPS / Tailscale Serve & CSRF_TRUSTED_ORIGINS check, 7. Callback path check.
-    """
+def _check_callback_route(site: Path) -> tuple[bool, str]:
+    """Inspect the enabled site. Seahub logs even OPTIONS as an invalid callback."""
+    try:
+        text = site.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return False, "Nie można odczytać aktywnej witryny nginx wtyczki. Sprawdź własne proxy ręcznie."
+    text = re.sub(r"#[^\n]*", "", text)
+    match = re.search(r"\blocation\s*=\s*/onlyoffice/editor-callback/\s*\{([^{}]*)\}", text)
+    if not match:
+        return False, "Brak osobnej reguły dla powiadomień. Seafile może nie otrzymać zmian."
+    upstream = re.search(r"\bproxy_pass\s+([^;]+);", match[1])
+    if not upstream or upstream[1].strip() != "http://127.0.0.1:18080":
+        return False, "Sprawdź port Seafile i usuń końcowy ukośnik w proxy_pass tej reguły."
+    return True, "Witryna nginx przekazuje pełną ścieżkę do Seafile. Test nie zapisuje dokumentu."
+
+
+def diagnose_onlyoffice_integration(
+    runner: CommandRunner, *, site: Path = Path("/etc/nginx/sites-enabled/server-manager-seafile.conf"),
+) -> dict[str, Any]:
+    """Check editor, proxy, container connectivity and settings without exposing secrets."""
     cfg = load_config()
     sf_cfg = cfg["apps"]["seafile"]
     mp = Path(cfg["storage"]["mount_point"])
@@ -560,19 +573,10 @@ def diagnose_onlyoffice_integration(runner: CommandRunner) -> dict[str, Any]:
     add_check("onlyoffice_editor", "Strona edytora dokumentów OnlyOffice", editor_ok, detail,
               "Porównaj konfigurację nginx z szablonem wtyczki. Ścieżka /onlyoffice/ powinna wystąpić raz.")
 
-    # Check routing separately from the editor, without sending a document or a token.
-    callback = runner.run(
-        ["curl", "-q", "--noproxy", "*", "-sS", "--max-time", "5", "-X", "OPTIONS",
-         "-o", "/dev/null", "-w", "%{http_code}", f"http://127.0.0.1:{port}/onlyoffice/editor-callback/"],
-        timeout=8, check=False,
-    )
-    code = callback.stdout.strip()
+    callback_ok, detail = _check_callback_route(site)
     add_check(
-        "onlyoffice_callback", "Trasa powiadomień o zapisie do Seafile",
-        callback.returncode == 0 and code == "200",
-        f"OPTIONS zwróciło HTTP {code}. Test nie zapisuje dokumentu."
-        if not callback.returncode and re.fullmatch(r"[1-5]\d\d", code) else "Brak odpowiedzi z proxy.",
-        "Skieruj location = /onlyoffice/editor-callback/ do Seafile. Zachowaj pełną ścieżkę w proxy_pass.",
+        "onlyoffice_callback", "Trasa powiadomień o zapisie do Seafile", callback_ok, detail,
+        "Porównaj location = /onlyoffice/editor-callback/ z szablonem wtyczki i przeładuj nginx po nginx -t.",
     )
 
     # 4. Container-to-container DNS & reachability

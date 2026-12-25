@@ -114,11 +114,11 @@ class AppsAndServicesTests(unittest.TestCase):
         update_seahub_settings(seahub, onlyoffice_jwt=secret, csrf_origins=["http://nas.local:8080", "https://nas.ts.net:8443"])
         self.assertIn("CUSTOM_SETTING = 'keep-me'", seahub.read_text(encoding="utf-8"))
 
-        callback_code = "200"
+        site = self.root / "server-manager-seafile.conf"
+        site.write_text(render_seafile_nginx_conf())
+
         def handler(cmd, _):
-            if cmd[0] == "curl" and cmd[-1].endswith("/onlyoffice/editor-callback/"):
-                self.assertIn("OPTIONS", cmd)
-                return 0, callback_code, ""
+            self.assertNotIn("editor-callback/", cmd[-1])
             if cmd[0] == "curl" and "api2/ping" in cmd[-1]:
                 return 0, '"pong"', ""
             if cmd[0] == "curl" and "healthcheck" in cmd[-1]:
@@ -134,14 +134,20 @@ class AppsAndServicesTests(unittest.TestCase):
             return 0, "", ""
 
         runner = FakeCommandRunner(handler=handler)
-        diag = diagnose_onlyoffice_integration(runner)
+        diag = diagnose_onlyoffice_integration(runner, site=site)
         self.assertTrue(diag["ok"])
         serialized = json.dumps(diag)
         self.assertNotIn(secret, serialized)
-        callback_code = "404"
-        diag = diagnose_onlyoffice_integration(runner)
-        self.assertFalse(diag["ok"])
-        self.assertEqual([c["id"] for c in diag["checks"] if not c["ok"]], ["onlyoffice_callback"])
+        conf = site.read_text()
+        for broken in (
+            conf.replace("location = /onlyoffice/editor-callback/", "# location = /onlyoffice/editor-callback/"),
+            conf.replace("18080;", "18080/;"),
+            conf.replace("18080;", "16233;"),
+        ):
+            site.write_text(broken)
+            diag = diagnose_onlyoffice_integration(runner, site=site)
+            self.assertFalse(diag["ok"])
+            self.assertEqual([c["id"] for c in diag["checks"] if not c["ok"]], ["onlyoffice_callback"])
 
     def test_onlyoffice_prefix_in_one_header_and_generated_template(self):
         conf = render_seafile_nginx_conf()

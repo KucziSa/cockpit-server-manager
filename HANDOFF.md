@@ -1,5 +1,9 @@
 # Przekazanie prac z 25 grudnia 2026
 
+## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
+
+Zmieniono backend/immich/settings.py, backend/immich/manager.py, cockpit/modules/immich.js, testy kreatora, dysku, instalatora i przeglądarki oraz instrukcje. Wersję wybiera historia bazy. Przeszło 88 testów Python, 6 Node, kontrola Bash, testy Chrome z symulacją i Compose dla obu dysków. Nie sprawdzono pełnego startu z rzeczywistą biblioteką. Przy już istniejących kontenerach trzeba osobno zweryfikować konfigurację. Następny krok to próba odzyskania na izolowanej kopii.
+
 ## v0.4.0 — Dysk systemowy i usuwanie aplikacji
 
 Dodano backend/apps/cleanup.py, cockpit/components/data-disk.js i tests/unit/test_system_data.py. Zmieniono CLI, kontrolę dysku, odinstalowanie, widoki aplikacji, instrukcje, testy i zapas miejsca na migrację Immich. Używany jest wspólny dysk i osobna operacja remove_app. PASS dla 85 testów Pythona, 6 Node, Bash, Chrome, obu konfiguracji Compose i 18 testów na Debianie z symulacją usług. Następny krok to instalacja i odtworzenie na izolowanej maszynie z próbnymi danymi. Nie przeprowadzano migracji działających aplikacji ani fizycznego kopiowania bibliotek.

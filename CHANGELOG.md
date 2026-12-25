@@ -1,5 +1,9 @@
 # CHANGELOG.md — Historia zmian
 
+## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
+
+Odzyskiwanie Immich przypina wydanie z bazy. Pole wersji można zostawić puste. Rozbieżność zatrzymuje start przed instalacją jednostki systemd.
+
 ## v0.4.0 — Dysk systemowy i usuwanie aplikacji
 
 Dodano wybór dysku systemowego, zapamiętanie poprzedniej ścieżki i UUID, potwierdzanie zmiany dysku oraz przycisk Usuń tylko aplikację dla Immich i Seafile z OnlyOffice. Dodano testy powrotu do v3, przejścia na v4 i odzyskania Seafile.

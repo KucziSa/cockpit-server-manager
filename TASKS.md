@@ -1,5 +1,10 @@
 # Zadania po przeglądzie z 25 grudnia 2026
 
+## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
+
+- [x] Wykrywanie wersji z historii Immich i blokowanie niezgodnego obrazu.
+- [ ] Sprawdzenie pełnego odzyskiwania na izolowanej kopii.
+
 ## v0.4.0 — Dysk systemowy i usuwanie aplikacji
 
 - [x] Jawny wybór dysku systemowego, ochrona brakującej partycji zewnętrznej i zmiana wyboru po odinstalowaniu.

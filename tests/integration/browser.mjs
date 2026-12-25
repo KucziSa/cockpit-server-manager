@@ -142,11 +142,11 @@ try {
   await page.keyboard.press('Escape');
   await page.getByText('Odzyskaj istniejącą instalację').click();
   assert.equal(await page.locator('[name=db_password]').inputValue(),'');
-  await page.fill('[name=version]','v3.2.2');
+  assert.equal(await page.locator('[name=version]').inputValue(),'');
   await page.fill('[name=db_password]','ExampleOnly123');
   await page.locator('#dialog-foot [type=submit]').click();
   await page.getByText('Mam kopię, odzyskaj').click();
-  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='immich/install' && v.recovery_mode && v.version==='v3.2.2'));
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='immich/install' && v.recovery_mode && v.version===''));
   for(const [mode,action,word] of [['external','migrate-v4','IMMICH V4'],['v4','migrate-pg19','POSTGRES 19']]){
     await page.evaluate(m=>window.immichState(m),mode);
     await visit('immich');

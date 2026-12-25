@@ -1,5 +1,9 @@
 # Stan projektu 25 grudnia 2026
 
+## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
+
+W formularzu odzyskiwania pole wersji jest opcjonalne. Panel pobiera obrazy aplikacji po sprawdzeniu historii zachowanej bazy.
+
 ## v0.4.0 — Dysk systemowy i usuwanie aplikacji
 
 Jedna wtyczka obsługuje dane na partycji Debiana lub osobnym dysku. Wybór jest wspólny dla obu aplikacji. Usunięcie plików projektu pozostawia biblioteki i bazy. Przejście z v3 na v4 pozostaje odrębnym krokiem po odzyskaniu Immich.

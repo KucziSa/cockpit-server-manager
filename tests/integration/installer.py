@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory() as tmp:
     print("PASS ZIP",len(exported),"files")
     def handle(cmd, _):
         if cmd[:4] == ("docker","exec","immich_postgres","sh"):
-            return 0,"140012",""
+            return 0,("3.2.2" if "version-check" in cmd else "140012"),""
         if cmd == ("docker","compose","version"):
             return 0,"Docker Compose version v5.0.0",""
         if cmd[:3] == ("systemctl","show","docker.service"):

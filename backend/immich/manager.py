@@ -8,7 +8,7 @@ import time
 from typing import Any, Callable
 import urllib.request
 
-from .settings import check_cluster, credentials, recovered_version, saved_settings, tag, verify_connection
+from .settings import check_cluster, credentials, database_release, recovered_version, saved_settings, tag, verify_connection
 from ..apps.manager import (
     update_images,
     get_app_status,
@@ -141,8 +141,10 @@ def install_immich(
         pg_image = meta["postgres_image"]
         if recovery_mode:
             state = scan["immich"]
-            recorded, private = saved_settings(mp, scan)
-            target_ver = recovered_version(recorded, version)
+            _, private = saved_settings(mp, scan)
+            # Compose requires an image tag even for a database-only start.
+            # Only pull the app once the database has identified its release.
+            target_ver = tag(version) if version else meta["default_version"]
             db_password = db_password or private.get("DB_PASSWORD", "")
             db_username = db_username or private.get("DB_USERNAME", "")
             db_name = db_name or private.get("DB_DATABASE_NAME", "")
@@ -170,7 +172,7 @@ def install_immich(
             "DB_DATA_LOCATION": paths["immich_postgres"],
             "TZ": "Europe/Warsaw",
             "IMMICH_PORT": str(validated_port),
-            "IMMICH_VERSION": target_ver,
+            "IMMICH_VERSION": "recovery-pending" if recovery_mode else target_ver,
             "IMMICH_REDIS_IMAGE": meta["redis_image"],
             "IMMICH_POSTGRES_IMAGE": pg_image,
             "DB_USERNAME": db_username,
@@ -210,19 +212,26 @@ def install_immich(
             log("3/7 Walidacja pliku Docker Compose…")
         runner.run([*compose_cmd, "config", "-q"], cwd=sdir, timeout=30)
 
-        if log:
-            log(f"4/7 Pobieranie obrazów Immich ({target_ver})…")
-        runner.run([*compose_cmd, "pull"], cwd=sdir, timeout=1800, log=log)
-        verify_mount_guard(runner, app="immich")
-
         if recovery_mode:
             if log:
-                log("Sprawdzanie dostępu do zachowanej bazy przed uruchomieniem Immich…")
+                log("4/7 Sprawdzanie połączenia i historii wersji Immich w zachowanej bazie…")
+            runner.run([*compose_cmd, "pull", "database"], cwd=sdir, timeout=1800, log=log)
+            verify_mount_guard(runner, app="immich")
             runner.run([*compose_cmd, "up", "-d", "--no-deps", "--no-build", "--pull", "never",
                         "--wait", "--wait-timeout", "300", "database"], cwd=sdir, timeout=360, log=log)
             try:
                 verify_connection(runner, state["postgres_version"])
-            except ConflictError:
+                target_ver = database_release(runner, version, state["postgres_version"])
+                verify_mount_guard(runner, app="immich")
+
+                env_entries["IMMICH_VERSION"] = target_ver
+                env_text = render_dotenv(env_entries, header="Managed by server-manager (Immich)")
+                atomic_write_text(sdir / ".env", env_text, mode=0o600)
+                if log:
+                    log(f"Historia bazy potwierdza Immich {target_ver}. Pobieranie tej wersji…")
+                runner.run([*compose_cmd, "pull", "immich-server", "immich-machine-learning", "redis"],
+                           cwd=sdir, timeout=1800, log=log)
+            except AppError:
                 # The project was empty before this attempt. Keep the bind mount and
                 # remove only the temporary DB container so the form can be retried.
                 verify_mount_guard(runner, app="immich")
@@ -230,7 +239,11 @@ def install_immich(
                 runner.run([*compose_cmd, "stop", "database"], cwd=sdir, timeout=150)
                 runner.run([*compose_cmd, "rm", "-f", "database"], cwd=sdir, timeout=60)
                 raise
-            verify_mount_guard(runner, app="immich")
+        else:
+            if log:
+                log(f"4/7 Pobieranie obrazów Immich ({target_ver})…")
+            runner.run([*compose_cmd, "pull"], cwd=sdir, timeout=1800, log=log)
+        verify_mount_guard(runner, app="immich")
 
         if log:
             log("5/7 Instalacja dedykowanej jednostki systemd (server-manager-immich.service)…")

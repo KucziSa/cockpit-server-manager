@@ -1,5 +1,9 @@
 # DECISIONS.md — Rejestr decyzji architektonicznych (ADR)
 
+## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
+
+W czasie odzyskiwania odczytujemy najnowszy wpis public.version_history przez zapytanie tylko do odczytu. Zapisany numer w starym pliku może być nieaktualny. Wpisany numer lub kanał służy wyłącznie do porównania.
+
 ## v0.4.0 — Dysk systemowy i usuwanie aplikacji
 
 Tryb system wymaga potwierdzenia UUID i stałej ścieżki /srv/server-manager-data. Wybór działa dla obu aplikacji, bez automatycznego kopiowania. Przy zmianie zerowane są lokalne wersje aplikacji, aby zachowany manifest na właściwym dysku określał odzyskiwaną wersję. Operacja remove_app usuwa tylko rozpoznane pliki oraz nieużywane obrazy aplikacji, bez czyszczenia wolumenów.

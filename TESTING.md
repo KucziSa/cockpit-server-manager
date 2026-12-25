@@ -1,5 +1,9 @@
 # TESTING.md — Strategia testowania, wyniki i procedury
 
+## v0.4.1 — Automatyczne rozpoznanie wersji Immich przy odzyskiwaniu
+
+Przeszło 88 testów Python, 6 Node, kontrola Bash, Chrome z symulacją Cockpita oraz walidacja Compose dla obu dysków. Potwierdzono wysłanie pustego pola, blokadę niezgodności oraz odczyt wersji zapytaniem na PostgreSQL 14. Nie przeprowadzano migracji produkcyjnej.
+
 ## v0.4.0 — Dysk systemowy i usuwanie aplikacji
 
 Przeszło 85 testów Pythona i 6 Node, kontrola Bash, Chrome z symulacją Cockpita oraz walidacja Compose dla obu trybów. Uruchom `python3 -B tests/integration/installer.py` także z opcją `--system-disk`. W trybie symulowanym sprawdzono usunięcie, zmianę dysku, powrót do v3 i migrację v4 z bazą 14 oraz zachowanie dokumentów i kluczy Seafile. Na Debianie 13.8 zweryfikowano odczyt rzeczywistego systemu plików i 18 testów z symulowanymi usługami. Nie przeprowadzano migracji produkcyjnej.

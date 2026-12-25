@@ -177,7 +177,7 @@ class SystemData(unittest.TestCase):
                 return 0,json.dumps(dict(filesystems=[dict(target=str(second),uuid=other_uuid,
                     fstype="ext4",source="/dev/sdc1",options="rw")])),""
             if "sh" in cmd:
-                return 0,"140012",""
+                return 0,("3.2.2" if "version-check" in cmd else "140012"),""
             if cmd[0]=="du":
                 return 0,"100",""
             if cmd[:2]==("docker","inspect"):

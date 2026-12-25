@@ -64,8 +64,8 @@ export async function setupImmich(app,hw,ctx,recovery) {
     ['autostart','Uruchamiaj po restarcie','checkbox',{checked:app.autostart || !recovery}],
   ];
   if (hw?.available) fields.push(['hwaccel','Akceleracja', [['auto','Automatyczna'],['none','Wyłączona']]]);
-  if (recovery) fields.push(['version','Dotychczasowa wersja Immich','text',
-    {required:true,value:hint.previous || '',placeholder:'np. v3.2.2 lub v3',pattern:'v?[234]([.][0-9]+[.][0-9]+)?'}]);
+  if (recovery) fields.push(['version','Wersja Immich (opcjonalnie)','text',
+    {value:'',placeholder:'Wykryj z historii bazy',pattern:'v?[234]([.][0-9]+[.][0-9]+)?'}]);
   const identifier={required:true,pattern:'[a-zA-Z_][a-zA-Z0-9_]{0,62}'};
   fields.push(['db_username','Użytkownik PostgreSQL','text',{...identifier,value:hint.username || 'postgres'}],
     ['db_name','Nazwa bazy','text',{...identifier,value:hint.database || 'immich'}],
@@ -73,7 +73,7 @@ export async function setupImmich(app,hw,ctx,recovery) {
       recovery ? {required:!hint.has_password,placeholder:hint.has_password?'Zachowaj zapisane hasło':'Wymagane'} :
         {minlength:12,pattern:'[A-Za-z0-9]{12,}',placeholder:'Puste = wygeneruj losowe'}]);
   const help = recovery ?
-    'Podaj wersję używaną z tą bazą. Kanał v3 może pobrać nowsze wydanie serii 3. Do v4 przejdziesz osobno po sprawdzeniu zdjęć. Wpisz hasło bazy, nie hasło do konta Immich.' :
+    'Zostaw wersję pustą, aby odczytać ją z historii bazy. Wpisana wersja lub kanał muszą zgadzać się z historią. Do v4 przejdziesz osobno po sprawdzeniu zdjęć. Wpisz hasło bazy, nie hasło do konta Immich.' :
     'Panel pobierze brakujący Docker i Compose, utworzy katalogi, compose.yaml oraz .env. Hasło bazy może zostać wygenerowane lub mieć min. 12 liter i cyfr. Konto administratora założysz po otwarciu Immich.';
   const payload=await askFields(recovery?'Odzyskaj Immich':'Nowa instalacja Immich',help,fields,
     recovery?'Odzyskaj':'Zainstaluj',false,controls=>el('div',{class:'setup-notes'},
@@ -83,7 +83,7 @@ export async function setupImmich(app,hw,ctx,recovery) {
       note('Po uruchomieniu pobierz prywatny ZIP z tej zakładki. Przechowuj go poza serwerem.')));
   if (!payload) return;
   if (recovery && !await confirmDialog({title:'Odtworzyć konfigurację?',message:
-    'Immich '+payload.version+' · PostgreSQL '+hint.pg+' · '+app.data_path,
+    'Immich '+(payload.version || '(wersja z historii bazy)')+' · PostgreSQL '+hint.pg+' · '+app.data_path,
     details:'Uruchomienie może zmienić schemat bazy. Potwierdź zgodność wersji i dostępność kopii zdjęć oraz bazy.',
     confirmText:'Mam kopię, odzyskaj',danger:true})) return;
   await ctx.runJob('immich','install',{...payload,recovery_mode:recovery,storage_uuid:app.storage_uuid,data_path:app.data_path},recovery?'Odzyskiwanie Immich':'Instalacja Immich');

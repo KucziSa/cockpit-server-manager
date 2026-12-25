@@ -45,6 +45,28 @@ def verify_connection(runner, version):
         raise ConflictError("Nie udało się potwierdzić dostępu do PostgreSQL "+version+". Sprawdź poprzednie dane bazy.")
 
 
+def database_release(runner, requested, pg):
+    """Recover only the release recorded by Immich, never a floating image."""
+    result = runner.run([
+        "docker", "exec", "immich_postgres", "sh", "-ec",
+        'export PGPASSWORD="$POSTGRES_PASSWORD" PGOPTIONS="-c default_transaction_read_only=on"; '
+        'exec psql -X -w -h immich_postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "$1"',
+        "version-check",
+        'SELECT version FROM public.version_history ORDER BY "createdAt" DESC NULLS LAST LIMIT 1',
+    ], check=False, timeout=30)
+    value = result.stdout.strip()
+    if result.returncode or not re.fullmatch(r"v?[234]\.[0-9]{1,6}\.[0-9]{1,6}", value):
+        raise ConflictError("Nie udało się potwierdzić wersji Immich w historii bazy. "
+                            "Sprawdź nazwę bazy, dostęp do version_history i kopię danych. Start zablokowany.")
+    release = tag(value)
+    if pg == "19" and not release.startswith("v4."):
+        raise ConflictError("Historia wersji Immich jest niezgodna z PostgreSQL 19. Sprawdź kopię.")
+    if requested and not compatible(release, requested):
+        raise ConflictError(f"Baza zapisała Immich {release}, a wpisano {requested}. "
+                            "Pozostaw pole wersji puste lub wpisz wersję z bazy i ponów odzyskiwanie.")
+    return release
+
+
 def check_cluster(mp, version):
     root = mp/"immich/postgres"
     cluster = root if version == "14" else root/"19"

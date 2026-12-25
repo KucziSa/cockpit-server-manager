@@ -12,7 +12,7 @@ from backend.core.errors import ConflictError, SecurityError, ValidationError
 from backend.core.files import parse_dotenv, render_dotenv
 from backend.immich import migration as m
 from backend.immich.manager import install_immich, same_series
-from backend.immich.settings import credentials, private_export, public_settings, recovered_version
+from backend.immich.settings import credentials, database_release, private_export, public_settings, recovered_version
 from tests.helpers import FakeCommandRunner
 
 
@@ -184,6 +184,46 @@ class ImmichWizard(unittest.TestCase):
         self.assertFalse(any("start" in c or "-v" in c or "down" in c for c in calls))
         self.assertEqual((self.library/"photo.jpg").read_bytes(),b"example")
         self.assertEqual((self.db/"PG_VERSION").read_text(),"14\n")
+
+    def test_history_blocks_stale_app_before_service_and_pull(self):
+        def handle(cmd, stdin):
+            if "version-check" in cmd:
+                return 0,"3.4.3\n",""
+            return self.handle(cmd, stdin)
+        self.runner.handler = handle
+        with (patch("backend.immich.manager.verify_mount_guard",return_value=self.guard),
+              self.assertRaisesRegex(ConflictError, "v3.4.3.*v3.2.2")):
+            install_immich(self.runner,recovery_mode=True,version="v3.2.2")
+        calls = [c for c,_ in self.runner.calls]
+        self.assertEqual([c[-1] for c in calls if "pull" in c], ["database"])
+        self.assertFalse(any(c[0]=="systemctl" for c in calls))
+        self.assertEqual(calls[-1][-3:],("rm","-f","database"))
+        self.assertEqual((self.library/"photo.jpg").read_bytes(),b"example")
+
+    def test_auto_recovery_uses_database_instead_of_stale_env(self):
+        def handle(cmd, stdin):
+            if "version-check" in cmd:
+                self.assertIn("default_transaction_read_only=on",cmd[-3])
+                return 0,"3.4.3\n",""
+            return self.handle(cmd, stdin)
+        self.runner.handler = handle
+        m.write_stack(self.root,dict(self.env,IMMICH_VERSION="v3.2.2"),False)
+        with (patch("backend.immich.manager.verify_mount_guard",return_value=self.guard),
+              patch("backend.immich.manager.install_systemd_unit"),
+              patch("backend.immich.manager.get_app_status",return_value={})):
+            result = install_immich(self.runner,recovery_mode=True)
+        self.assertEqual(result["version"],"v3.4.3")
+        self.assertEqual(parse_dotenv((self.root/".env").read_text())["IMMICH_VERSION"],"v3.4.3")
+        self.assertNotIn(self.container_password,repr(self.runner.calls))
+
+    def test_history_rejects_missing_ambiguous_or_incompatible_release(self):
+        for rc, value in [(1,""), (0,""), (0,"v3"), (0,"3.2.2\n3.4.3"), (0,"4.0.1"), (0,"3.4.3;exit")]:
+            with self.subTest(value=value), self.assertRaises(ConflictError):
+                database_release(FakeCommandRunner(handler=lambda *_:(rc,value,"")), "v3", "14")
+        runner = FakeCommandRunner(handler=lambda *_:(0,"3.4.3",""))
+        self.assertEqual(database_release(runner,"v3","14"),"v3.4.3")
+        with self.assertRaises(ConflictError):
+            database_release(runner,"","19")
 
     def test_only_compatible_versions(self):
         credentials("", "owner", "albums", False)

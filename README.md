@@ -113,7 +113,7 @@ Przy wyborze dysku systemowego porównaj urządzenie, UUID i wolne miejsce. Zatw
 
 Wybierz stary dysk **bez formatowania** i kliknij **Immich → Odzyskaj istniejącą instalację**. Do odzyskania wystarczą kompletne katalogi `immich/library` i `immich/postgres` w obsługiwanym układzie oraz poprzednie dane konfiguracyjne. Wpisz je w formularzu lub użyj **Mam stary .env (opcjonalnie)**. Panel odtworzy oba pliki. Szczegóły znajdziesz w [instrukcji odzyskiwania](docs/RECOVERY.md).
 
-Podaj ostatnią faktycznie używaną wersję, np. `v3.2.2`, jeżeli została potwierdzona. Sam wpis `v3` określa kanał i może pobrać nowsze wydanie serii 3. Numer PostgreSQL nie pozwala ustalić wersji aplikacji. Jeśli nie znasz wersji, sprawdź wcześniejszy ZIP, manifest lub etykietę obrazu działającego kontenera. Nie zgaduj wersji na jedynej kopii danych.
+**Pozostaw pole wersji puste.** Po uruchomieniu samej bazy panel odczyta ostatni wpis z tabeli `public.version_history` i pobierze tę dokładną wersję Immich. Wpisany numer lub kanał, np. `v3`, musi zgadzać się z historią. Jeśli stary plik `.env` zawiera błędny numer, wyczyść pole po imporcie. Przy braku wiarygodnego wpisu panel zablokuje start. Sprawdź wtedy nazwę bazy, dostęp do historii i kopię zapasową.
 
 ### Działające Immich v3 z PostgreSQL 14
 

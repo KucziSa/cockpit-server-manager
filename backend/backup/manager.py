@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import tempfile
@@ -18,7 +19,7 @@ from ..core.files import atomic_write_json, ensure_dir
 from ..core.locks import operation_lock
 from ..core.runner import CommandRunner
 from ..core.validation import validate_abs_path
-from ..immich.manager import check_latest_immich_version, update_immich
+from ..immich.manager import check_latest_immich_version, same_series, update_immich
 from ..seafile.manager import load_seafile_versions, update_seafile
 from ..storage.guard import verify_mount_guard
 from ..tailscale.manager import get_tailscale_status, update_tailscale
@@ -113,7 +114,7 @@ def run_streaming_backup(
             if log:
                 log("2/4 Wykonywanie spójnych zrzutów baz danych…")
             databases = [
-                ("immich", "immich_postgres", "immich-postgres.sql", ["pg_dumpall", "-c", "-U", "postgres"]),
+                ("immich", "immich_postgres", "immich-postgres.sql", ["sh", "-ec", 'exec pg_dumpall -c -U "$POSTGRES_USER"']),
                 ("seafile", "seafile-mysql", "seafile-mariadb.sql",
                  ["sh", "-ec", 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mariadb-dump --single-transaction --all-databases -uroot']),
                 ("seafile", "seafile-onlyoffice-postgres", "onlyoffice-postgres.sql",
@@ -187,7 +188,9 @@ def list_backups(target_dir: str | None = None) -> list[dict[str, Any]]:
 def check_updates_summary(runner: CommandRunner) -> dict[str, Any]:
     """Check installed vs available pinned/latest versions for Immich, Seafile, and Tailscale."""
     cfg = load_config()
-    immich_latest = check_latest_immich_version(timeout=5)
+    current = cfg["apps"]["immich"].get("version","")
+    immich_latest = (same_series(current,timeout=5) if re.fullmatch(r"v?[234](?:\.[0-9]+\.[0-9]+)?",current)
+                     else check_latest_immich_version(timeout=5))
     sf_meta = load_seafile_versions()
     ts = get_tailscale_status(runner)
     summary = {

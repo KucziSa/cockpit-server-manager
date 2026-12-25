@@ -1,5 +1,9 @@
 # TESTING.md — Strategia testowania, wyniki i procedury
 
+## v0.3.0 — Konfigurator i migracja Immich
+
+Lokalnie przeszło 77 testów Pythona, 6 Node, kontrola składni skryptów i Chrome z symulacją Cockpita (16 widoków, trzy szerokości, dwa motywy). Testy obejmują formularze, import, prywatny ZIP, potwierdzenia, zadania, zmianę dysku, błąd połączenia, niepełny zrzut i przejęcie starszego projektu. Skrypt `python3 -B tests/integration/installer.py` sprawdza odzyskanie bez plików i waliduje konfiguracje przez Docker Compose. Polecenia systemd, pobieranie obrazów, uruchomienie kontenerów i migracja klastra są symulowane. Na osobnym Debianie sprawdź oba etapy z README oraz odtwarzanie kopii przed wdrożeniem.
+
 ## v0.2.0 — Zasilanie i czas
 
 67 testów Pythona i 5 testów Node. Testy power.py korzystają z plików tymczasowych i symulacji sterownika oraz systemctl. Chrome z symulacją Cockpita obejmuje 16 sekcji, formularz, anulowanie zmiany WoL i potwierdzenie harmonogramu. Test ręczny S5 i sprzętowego WoL pozostaje do wykonania zgodnie z README.

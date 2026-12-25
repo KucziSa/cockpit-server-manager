@@ -1,4 +1,8 @@
-# Przekazanie prac z 24 grudnia 2026
+# Przekazanie prac z 25 grudnia 2026
+
+## v0.3.0 — Konfigurator i migracja Immich
+
+Wykonano formularz, import i prywatny ZIP, walidację połączenia przy odzyskiwaniu oraz plan migracji i dwa zadania. Dodano backend/immich/{settings,migration}.py, cockpit/modules/immich.js oraz tests/unit/test_immich_wizard.py. Zmieniono CLI, obsługę zadań, moduły aplikacji, dysku, kopii, formularze, style, testy i dokumentację. Decyzją projektową v4 pozostawia PostgreSQL 14 do osobnej operacji. PASS lokalnie dla 77 testów Pythona, 6 Node, Chrome z symulacją Cockpita, Compose i składni Bash. Nie uruchomiono silnika Docker ani usług Debiana. Następny krok to migracja na izolowanej kopii według README, w tym test przywracania po awarii. Nie instalowano tego wydania na serwerze.
 
 ## v0.2.0 — Zasilanie i czas
 

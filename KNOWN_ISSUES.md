@@ -1,4 +1,8 @@
-# Ograniczenia wersji z 24 grudnia 2026
+# Ograniczenia wersji z 25 grudnia 2026
+
+## v0.3.0 — Konfigurator i migracja Immich
+
+Migrację przetestowano na symulowanych usługach. Wymaga standardowego projektu zarządzanego lub rozpoznanego projektu v3 z pulpitu z /dev/dri, czterech działających usług i zgodnego obrazu PostgreSQL 14. Nie obejmuje importu samego SQL ani automatycznego wycofania po zmianie schematu. Zrzut poprzedzający migrację nie zawiera zdjęć. Weryfikacja zakończenia i sumy pliku nie zastępuje testu odtwarzania. Prywatny ZIP zawiera jawne hasła. Kanał v3 może zmienić wydanie w swojej serii. Wyszukiwanie aktualizacji obejmuje ostatnich 100 wydań.
 
 ## v0.2.0 — Zasilanie i czas
 

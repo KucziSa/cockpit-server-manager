@@ -134,7 +134,7 @@ async function runJob(module, action, payload, label) {
     }
     showToast(`${label}: uruchomiono w tle.`, 'ok');
     updateJobBanner({ job_id: jobId, module, action, state: 'queued', percent: 5, message: 'Uruchamianie zadania…' }, label);
-    const done = await pollJob(jobId, (j) => updateJobBanner(j, label));
+    const done = await pollJob(jobId, (j) => updateJobBanner(j, label), action.startsWith("migrate-") ? {maxWaitMs:86400000} : {});
     updateJobBanner(done, label);
     showToast(`${label}: zakończono pomyślnie.`, 'ok');
     setTimeout(() => { if (lastActiveJob?.job_id === jobId) updateJobBanner(null); }, 4000);

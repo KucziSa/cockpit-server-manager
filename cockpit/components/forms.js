@@ -1,7 +1,7 @@
 import { clear, el } from './dom.js';
 
 // Native constraints, keyboard submission and Escape all use the same cleanup.
-export function askFields(title, intro, fields, submitText, danger = false) {
+export function askFields(title, intro, fields, submitText, danger = false, extra = null) {
   const dialog = document.getElementById('app-dialog');
   const body = document.getElementById('dialog-body');
   const foot = document.getElementById('dialog-foot');
@@ -21,6 +21,7 @@ export function askFields(title, intro, fields, submitText, danger = false) {
     grid.append(el('label', {class: type === 'checkbox' ? 'toggle-row' : 'field'}, label, control));
   }
   body.append(grid);
+  if (extra) body.append(extra(controls));
   const cancel = el('button', {type:'button', class:'btn btn-secondary', text:'Anuluj'});
   foot.append(cancel, el('button', {type:'submit', class: danger ? 'btn btn-danger' : 'btn btn-primary', text:submitText}));
   return new Promise(resolve => {

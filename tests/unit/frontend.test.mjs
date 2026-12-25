@@ -60,3 +60,12 @@ test('all 13 mandatory documentation files exist in plugin/', () => {
     assert.ok(fs.statSync(p).size > 50, `Doc unexpectedly empty: ${doc}`);
   }
 });
+
+import {readPrevious} from '../../cockpit/modules/immich.js';
+
+test('optional Immich env accepts known literals and excludes other keys',()=>{
+  const text="DB_USERNAME=archive\nDB_PASSWORD='Sample Test'\nIMMICH_VERSION=v3\nOTHER=ignored";
+  assert.deepEqual(readPrevious(text,'/disk/immich'),{DB_USERNAME:'archive',DB_PASSWORD:'Sample Test',IMMICH_VERSION:'v3'});
+  assert.throws(()=>readPrevious(text+'\nUPLOAD_LOCATION=/wrong','/disk/immich'));
+  assert.throws(()=>readPrevious(text+'\nDB_PASSWORD=second','/disk/immich'));
+});

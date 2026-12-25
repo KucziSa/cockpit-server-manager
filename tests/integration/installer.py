@@ -39,6 +39,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert {k:z.read(k).decode() for k in z.namelist()} == exported
     print("PASS ZIP",len(exported),"files")
     def handle(cmd, _):
+        if cmd[:4] == ("docker","exec","immich_postgres","sh"):
+            return 0,"140012",""
         if cmd == ("docker","compose","version"):
             return 0,"Docker Compose version v5.0.0",""
         if cmd[:3] == ("systemctl","show","docker.service"):
@@ -85,3 +87,44 @@ with tempfile.TemporaryDirectory() as tmp:
     seahub = (mp/"seafile/data/seafile/conf/seahub_settings.py").read_text()
     assert "GENERATED = True" in seahub and env["ONLYOFFICE_JWT"] in seahub
     assert env["SEAFILE_ADMIN_PASSWORD"] == admin
+
+    # Simulate reinstalling the OS with only the library and PostgreSQL on disk.
+    from backend.immich.migration import compose, write_stack, load_immich_versions
+    (root/"config/stacks/immich").rename(root/"previous-stack")
+    (mp/".server-manager").rename(root/"previous-manifest")
+    save_config(cfg)
+    (mp/"immich/library/example.jpg").write_bytes(b"photo")
+    db = mp/"immich/postgres"
+    (db/"base").mkdir()
+    (db/"global").mkdir()
+    (db/"global/pg_control").write_bytes(b"example")
+    (db/"PG_VERSION").write_text("14\n")
+    secret = "sampleOnly"
+    payload = dict(version="v3.2.2",recovery_mode=True,hwaccel="none",db_username="previous",
+                   db_name="albums",db_password=secret)
+    with patch("backend.immich.manager.install_systemd_unit",side_effect=unit):
+        job = dispatch(["immich","install"],payload,fake)
+        done = dispatch(["jobs","worker",job["job_id"]],runner=fake)
+    assert done["state"] == "done", done.get("error")
+    assert secret not in str(done) and secret not in repr(fake.calls)
+    assert not list((root/"state/jobs").glob("*.payload.json"))
+    stack = root/"config/stacks/immich"
+    env = parse_dotenv((stack/".env").read_text())
+    assert env["DB_USERNAME"] == "previous" and env["DB_DATABASE_NAME"] == "albums"
+    assert env["DB_PASSWORD"] == secret and env["IMMICH_VERSION"] == "v3.2.2"
+    assert (stack/".env").stat().st_mode & 0o777 == 0o600
+    assert (mp/".server-manager/secrets/immich.env").read_bytes() == (stack/".env").read_bytes()
+    meta = load_immich_versions()
+    assert env["IMMICH_POSTGRES_IMAGE"] == meta["legacy_postgres_image"]
+    print("PASS Immich recovery worker without .env, manifest or Compose")
+    for image in (meta["legacy_postgres_image"],meta["postgres_image"]+"-upgrade",meta["postgres_image"]):
+        candidate = root/"target"
+        write_stack(candidate,dict(env,IMMICH_VERSION=meta["default_version"],IMMICH_POSTGRES_IMAGE=image),True)
+        compiled = json.loads(subprocess.check_output([*compose(candidate,True),"config","--format","json"]))
+        services = compiled["services"]
+        assert services["database"]["image"] == image
+        assert services["database"]["environment"]["POSTGRES_PASSWORD"] == secret
+        assert services["immich-server"]["image"].endswith(":"+meta["default_version"])
+        assert any(v["source"]==str(db) for v in services["database"]["volumes"])
+        assert all(service["restart"]=="no" for service in services.values())
+    print("PASS v4 Compose + PostgreSQL 14, 19-upgrade, 19")

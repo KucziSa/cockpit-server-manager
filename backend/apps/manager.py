@@ -17,6 +17,7 @@ from ..core.runner import CommandRunner
 from ..docker.manager import list_containers, check_project_ownership
 from ..storage.guard import verify_mount_guard
 from ..storage.manager import inspect_data_directory
+from ..immich.settings import public_settings
 
 MANAGED_APPS = ("immich", "seafile")
 
@@ -155,6 +156,7 @@ def get_app_status(runner: CommandRunner, app_id: str, *, docker_data=None) -> d
 
     return {
         "app": app_id,
+        "setup": public_settings(mp, data_scan) if app_id == "immich" and data_scan else {},
         "external": any(not c["managed"] for c in app_containers),
         "log_container": primary.get("name", ""),
         "existing": availability(app_id, app_containers) if app_containers and any(not c["managed"] for c in app_containers) else None,

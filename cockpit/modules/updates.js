@@ -24,7 +24,7 @@ export async function renderUpdates(root, ctx) {
   function stackRow(id, name) {
     const app = upd[id];
     const label = app.external ? (managed(app) ? 'Docker Compose' : 'Sprawdź projekt') : !app.installed ? 'Niezainstalowana'
-      : app.update_available ? 'Dostępna aktualizacja' : 'Wersja zgodna';
+      : app.source === 'unverified' ? 'Nie udało się sprawdzić' : app.update_available ? 'Dostępna aktualizacja' : 'Wersja zgodna';
     const current = id === 'seafile' ? `${app.current || '—'} / OO ${app.onlyoffice_current || '—'}` : app.current;
     const available = id === 'seafile' ? `${app.available} / OO ${app.onlyoffice_available}` : app.available;
     return el('tr', {},
@@ -79,7 +79,7 @@ export async function renderUpdates(root, ctx) {
           },
         }),
       ),
-      el('p',{class:'card-meta',text:'Dla istniejących projektów pobieramy obrazy według tagów Compose. Zmiana głównej wersji wymaga osobnej migracji. Przed aktualizacją wykonaj kopię danych i baz.'}),
+      el('p',{class:'card-meta',text:'Dla istniejących projektów pobieramy obrazy według tagów Compose. Przejście na v4 i PostgreSQL 19 znajdziesz osobno w zakładce Immich. Przed aktualizacją wykonaj kopię danych i baz.'}),
       el('div', { class: 'table-wrap' },
         el('table', {},
           el('thead', {}, el('tr', {},

@@ -1,5 +1,9 @@
 # DECISIONS.md — Rejestr decyzji architektonicznych (ADR)
 
+## v0.3.0 — Konfigurator i migracja Immich
+
+Wersja PostgreSQL określa układ klastra, a wersję Immich ustala się oddzielnie. Panel może użyć danych wpisanych ręcznie, zapisanego manifestu lub opcjonalnego pliku. Zwykła aktualizacja zachowuje serię. Migracja v4 pozostawia bazę 14, zgodnie z [procedurą Immich](https://immich.app/blog/v4-migration). Zmiana bazy wymaga kolejnej kopii i potwierdzenia. Prywatny eksport działa na żądanie administratora poza historią zadań.
+
 ## v0.2.0 — Zasilanie i czas
 
 Plan w /etc/server-manager/power.json jest oddzielony od importu konfiguracji. Timer systemd sprawdza aktualną minutę w strefie serwera, odnawia jednorazowy alarm rtc0 i przywraca ustawienie ethtool według MAC. Nie używa Persistent ani nadrabiania wyłączeń. Status i własny termin RTC zapisuje w /var/lib/server-manager/power-state.json.

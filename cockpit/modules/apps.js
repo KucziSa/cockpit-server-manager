@@ -4,6 +4,7 @@
  */
 import { callBackend } from '../components/api.js';
 import { clear, el, pill } from '../components/dom.js';
+import { migrationCard, recoveryCard, setupImmich } from './immich.js';
 import { t } from '../components/i18n.js';
 import { confirmDialog, showLogDialog } from '../components/modal.js';
 import { askFields } from '../components/forms.js';
@@ -58,6 +59,8 @@ export async function renderApps(root, ctx, selected = null) {
     const app = data.apps.find(a => a.app === selected);
     if (!app) throw new Error('Nie udało się odczytać danych aplikacji.');
     root.append(buildAppCard(app, data.immich_hwaccel, ctx, true));
+    if (selected==='immich' && app.installed && app.install_state!=='recovery_needed') root.append(migrationCard(app,ctx));
+    root.append(recoveryCard(app,ctx));
     if (app.containers?.length) root.append(containerTable(app));
     return;
   }
@@ -99,33 +102,32 @@ function buildAppCard(app, hwaccelInfo, ctx, detail = false) {
     actions.append(composeUpdateButton(app.app, app, ctx));
   } else if (!app.installed || app.install_state === 'not_installed_data_found' || app.install_state === 'recovery_needed') {
     const isRecovery = app.install_state === 'not_installed_data_found' || app.install_state === 'recovery_needed';
+    const blocked = app.app==='immich' && isRecovery && (!app.setup?.library || !['14','19'].includes(app.setup.pg));
+    if(app.app==='immich') actions.append(el('div',{class:'app-update-guide'},
+      el('strong',{text:isRecovery?'Odzyskiwanie • PostgreSQL '+(app.setup?.pg || 'nieznany'):'Start od zera'}),
+      el('span',{text:blocked?'Sprawdź bibliotekę i kompletny katalog PostgreSQL 14 lub 19. Nie twórz nowej bazy w miejscu istniejącej.':
+        'Wypełnij formularz. Panel utworzy katalogi i oba pliki konfiguracyjne. Nie musisz dostarczać .env ani Compose.'})));
     actions.append(
       el('button', {
         type: 'button',
         class: 'btn btn-primary btn-sm',
-        disabled: !app.storage_ok,
+        disabled: !app.storage_ok || blocked,
         text: isRecovery ? 'Odzyskaj istniejącą instalację' : `Zainstaluj ${app.display_name}`,
         onClick: async () => {
+          if (app.app === 'immich') return setupImmich(app,hwaccelInfo,ctx,isRecovery);
           const ports = {required:true, min:1, max:65535};
           const fields = [['port','Port aplikacji','number',{...ports, value:app.port}],
             ['autostart','Uruchamiaj po restarcie serwera','checkbox',{checked:app.autostart || !isRecovery}]];
-          if (app.app === 'immich') {
-            if (hwaccelInfo?.available) fields.push(['hwaccel','Akceleracja', [['auto','Automatyczna'],['none','Wyłączona']]]);
-            if (isRecovery) fields.push(['version','Poprzednia wersja Immich (jeśli nie ma jej w kopii)','text'],
-              ['db_password','Poprzednie hasło PostgreSQL','password']);
-          } else {
-            fields.push(['public_host','Host lub IPv4 w sieci lokalnej','text',{value:window.location.hostname.endsWith('.ts.net') ? '' : window.location.hostname}],
-              ['tailscale_dns','MagicDNS (opcjonalnie)','text'],['tailscale_https_port','Port HTTPS w Tailscale','number',{...ports,value:8443}]);
-            if (!isRecovery) fields.push(['admin_email','E-mail administratora Seafile','email',{required:true}],
-              ['admin_password','Hasło administratora (min. 12 znaków)','password',{required:true,minlength:12}]);
-            else for (const name of ['MYSQL_ROOT_PASSWORD','MYSQL_PASSWORD','SEAFILE_JWT','ONLYOFFICE_JWT','ONLYOFFICE_DB_PASSWORD']) {
-              fields.push([name,name,'password']);
-            }
+          fields.push(['public_host','Host lub IPv4 w sieci lokalnej','text',{value:window.location.hostname.endsWith('.ts.net') ? '' : window.location.hostname}],
+            ['tailscale_dns','MagicDNS (opcjonalnie)','text'],['tailscale_https_port','Port HTTPS w Tailscale','number',{...ports,value:8443}]);
+          if (!isRecovery) fields.push(['admin_email','E-mail administratora Seafile','email',{required:true}],
+            ['admin_password','Hasło administratora (min. 12 znaków)','password',{required:true,minlength:12}]);
+          else for (const name of ['MYSQL_ROOT_PASSWORD','MYSQL_PASSWORD','SEAFILE_JWT','ONLYOFFICE_JWT','ONLYOFFICE_DB_PASSWORD']) {
+            fields.push([name,name,'password']);
           }
           const title = (isRecovery ? 'Odzyskiwanie ' : 'Instalacja ') + app.display_name;
           const payload = await askFields(title, 'Dane w ' + app.data_path + '. Panel automatycznie pobierze brakujący Docker Engine i Compose ze stabilnego repozytorium. ' +
             (isRecovery ? 'Wpisz tylko brakujące dane. Puste pola haseł wykorzystają zachowane sekrety. Wymagana jest zgodna wersja baz.' :
-            app.app === 'immich' ? 'Konto administratora założysz po pierwszym otwarciu Immich.' :
             'OnlyOffice i Seafile otrzymają wspólny, automatycznie wygenerowany klucz JWT.'),
             fields, isRecovery ? 'Odzyskaj' : 'Zainstaluj');
           if (!payload) return;

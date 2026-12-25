@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from ..immich.settings import check_cluster, public_settings
 from ..core.config import load_config, portable_dir, read_json, save_config
 from ..core.errors import AppError
 from ..core.runner import CommandRunner
@@ -49,8 +50,8 @@ def analyze_recovery_state(
 
     # Build Immich recovery plan
     immich_info = scan["immich"]
-    immich_meta = (manifest.get("apps") or {}).get("immich") or {}
-    immich_secret_file = secrets_dir / "immich.env"
+    hints = public_settings(mp, scan)
+    immich_meta = {"version": hints["previous"]}
     immich_compose_backup = stacks_dir / "immich-compose.yaml"
     immich_pg_ver = immich_info.get("postgres_version", "")
     immich_plan: dict[str, Any] = {
@@ -60,7 +61,7 @@ def analyze_recovery_state(
         "detected_pg_version": immich_pg_ver,
         "recorded_app_version": immich_meta.get("version", ""),
         "has_preserved_compose": immich_compose_backup.is_file(),
-        "has_preserved_secrets": immich_secret_file.is_file(),
+        "has_preserved_secrets": hints["has_password"],
         "recommended_pg_image": IMMICH_PG_COMPAT_IMAGES.get(immich_pg_ver, ""),
         "missing_requirements": [],
         "can_auto_recover": False,
@@ -70,14 +71,19 @@ def analyze_recovery_state(
             immich_plan["missing_requirements"].append("Sprawdź katalog immich/library i dane PostgreSQL.")
         if immich_pg_ver not in ("14", "19"):
             immich_plan["missing_requirements"].append("Wersja PostgreSQL wymaga ręcznej weryfikacji.")
+        else:
+            try:
+                check_cluster(mp, immich_pg_ver)
+            except AppError as exc:
+                immich_plan["missing_requirements"].append(exc.message)
         if immich_info["postgres_present"] and not immich_pg_ver:
             immich_plan["missing_requirements"].append("Nie można rozpoznać wersji bazy PostgreSQL (brak PG_VERSION).")
-        if not immich_secret_file.is_file():
+        if not hints["has_password"]:
             immich_plan["missing_requirements"].append("Brak zachowanego hasła DB_PASSWORD (podaj ręcznie w kreatorze).")
         if not immich_meta.get("version"):
             immich_plan["missing_requirements"].append("Brak zapisanej wersji Immich — wybierz zgodną wersję przed uruchomieniem.")
         elif (immich_pg_ver, immich_meta["version"].lstrip("v").split(".")[0]) not in {
-                ("14", "2"), ("14", "3"), ("19", "4")}:
+                ("14", "2"), ("14", "3"), ("14", "4"), ("19", "4")}:
             immich_plan["missing_requirements"].append("Ta wersja Immich wymaga osobnego planu migracji bazy.")
         immich_plan["can_auto_recover"] = len(immich_plan["missing_requirements"]) == 0
 

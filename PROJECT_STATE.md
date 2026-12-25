@@ -1,4 +1,8 @@
-# Stan projektu 24 grudnia 2026
+# Stan projektu 25 grudnia 2026
+
+## v0.3.0 — Konfigurator i migracja Immich
+
+Konfigurator Immich działa w jednej wtyczce Procesy. Nowa instalacja i odzyskiwanie tworzą pliki. Osobne operacje obejmują zmianę v3 na v4.0.1 z zachowaniem PostgreSQL 14 i opcjonalną późniejszą migrację do 19. Sprawdzono lokalnie. Zakres wydania obejmuje paczkę na Macu i GitHub, bez wdrażania na serwerze.
 
 ## v0.2.0 — Zasilanie i czas
 

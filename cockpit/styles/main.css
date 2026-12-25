@@ -260,3 +260,12 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(
 .power-command code {overflow-wrap:anywhere;min-width:0}
 :root[data-theme="dark"] .power-fields {color-scheme:dark}
 :root[data-theme="light"] .power-fields {color-scheme:light}
+.setup-stage {display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:16px;background:var(--bg-input);border:1px solid var(--border);border-radius:10px}
+.setup-stage>div {flex:1 1 270px;min-width:0}
+.setup-stage p {margin-top:5px}
+.setup-steps {margin:0;padding-left:22px;line-height:1.55}
+.setup-steps li+li {margin-top:6px}
+.setup-notes {display:grid;gap:8px;overflow-wrap:anywhere}
+.setup-notes:empty {display:none}
+.setup-notes input {max-width:100%;margin-top:8px}
+.setup-notes summary,.card a:not(.btn) {cursor:pointer;color:var(--primary);font-weight:600}

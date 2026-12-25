@@ -1,4 +1,9 @@
-# Zadania po przeglądzie z 24 grudnia 2026
+# Zadania po przeglądzie z 25 grudnia 2026
+
+## v0.3.0 — Konfigurator i migracja Immich
+
+- [x] Instalacja i odzyskiwanie bez ręcznego tworzenia Compose i .env, prywatny ZIP, formularz i kontrole migracji.
+- [ ] Na izolowanym Debianie odtworzyć pełne dane testowe v3, przejść na v4 i osobno zmienić PostgreSQL. Potwierdzić autostart, wyszukiwanie i odtworzenie kopii.
 
 ## v0.2.0 — Zasilanie i czas
 

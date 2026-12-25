@@ -128,10 +128,20 @@ def inspect_data_directory(root: Path) -> dict[str, Any]:
 
     # Detect PostgreSQL major version from PG_VERSION
     def _pg_version(path: Path) -> str:
-        ver_file = path / "PG_VERSION"
-        if ver_file.is_file():
-            return ver_file.read_text(encoding="utf-8", errors="replace").strip()
-        return ""
+        # Immich PostgreSQL 19 uses a versioned cluster. Never read *.bak.
+        candidates = [path / "PG_VERSION"]
+        if path.name == "postgres" and path.parent.name == "immich":
+            candidates.append(path / "19/PG_VERSION")
+        versions = []
+        for f in candidates:
+            if f.is_symlink() or f.parent.is_symlink():
+                return ""
+            if f.is_file() and f.stat().st_size <= 16:
+                value = f.read_text(encoding="utf-8", errors="replace").strip()
+                if not value.isdigit() or (f.parent != path and value != "19"):
+                    return ""
+                versions.append(value)
+        return versions[0] if len(versions) == 1 else ""
 
     # Detect MariaDB version hint
     def _mariadb_version(path: Path) -> str:

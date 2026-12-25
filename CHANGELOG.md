@@ -1,5 +1,9 @@
 # CHANGELOG.md — Historia zmian
 
+## v0.3.0 — Konfigurator i migracja Immich
+
+Dodano formularz instalacji i odzyskiwania Immich z opcjonalnym wczytaniem .env, prywatny eksport konfiguracji Immich i Seafile oraz wskazówki o kopiach. Aktualizacja Immich pozostaje w jednej serii. Panel obsługuje jawnie potwierdzane przejście v3 → v4, osobną zmianę PostgreSQL 14 → 19, kontrolę dysku, zrzut SQL i postęp w konsoli.
+
 ## v0.2.0 — Zasilanie i czas
 
 Dodano zakładkę Zasilanie i czas z tygodniowym planem startu i wyłączenia, ochroną alarmu RTC, przełącznikiem Wake on LAN i instrukcją dla drugiego urządzenia.

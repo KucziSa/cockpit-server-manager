@@ -80,6 +80,34 @@ Paczka zawiera szablony Compose. Przy pierwszej instalacji Immich lub Seafile na
 
 **Uwaga** ZIP generowany w zakładce **Instalacja** zawiera konfigurację aplikacji i jawne hasła. Nie służy do instalacji wtyczki. Każde generowanie tworzy nowe sekrety. Zachowaj osobną prywatną kopię rzeczywistych plików .env.
 
+## Immich od zera i przejście na v4
+
+### Pusty dysk
+
+1. W **Dyski i pamięć masowa** wybierz dysk danych i potwierdź jego UUID. Otwórz **Immich → Zainstaluj Immich**.
+2. Ustaw port, autostart, nazwę bazy i użytkownika PostgreSQL. Możesz zostawić wartości domyślne. Puste pole hasła bazy wygeneruje losowe hasło. Własne hasło powinno mieć co najmniej 12 znaków z liter i cyfr.
+3. Kliknij **Zainstaluj**. Panel utworzy katalogi, pliki `/etc/server-manager/stacks/immich/compose.yaml` i `.env` oraz usługę systemd. Nowa instalacja korzysta z Immich v4 i PostgreSQL 19. Postęp zobaczysz w konsoli.
+4. Otwórz Immich w zaufanej sieci i załóż pierwsze konto administratora. Zachowaj jego e-mail i hasło oddzielnie od hasła PostgreSQL.
+5. Wróć do **Immich → Co zachować na wypadek awarii? → Pobierz prywatny ZIP**. Zapisz go w zaszyfrowanym miejscu poza serwerem. Zawiera rzeczywiste pliki projektu, jawne hasła i instrukcję z wersją, portem i UUID. Podobny eksport jest w zakładce **Seafile**. Bibliotekę, dokumenty i zrzut bazy zabezpiecz osobno.
+
+### Masz zdjęcia i bazę po reinstalacji Debiana
+
+Wybierz stary dysk **bez formatowania** i kliknij **Immich → Odzyskaj istniejącą instalację**. Do odzyskania wystarczą kompletne katalogi `immich/library` i `immich/postgres` w obsługiwanym układzie oraz poprzednie dane konfiguracyjne. Wpisz je w formularzu lub użyj **Mam stary .env (opcjonalnie)**. Panel odtworzy oba pliki. Szczegóły znajdziesz w [instrukcji odzyskiwania](docs/RECOVERY.md).
+
+Podaj ostatnią faktycznie używaną wersję, np. `v3.2.2`, jeżeli została potwierdzona. Sam wpis `v3` określa kanał i może pobrać nowsze wydanie serii 3. Numer PostgreSQL nie pozwala ustalić wersji aplikacji. Jeśli nie znasz wersji, sprawdź wcześniejszy ZIP, manifest lub etykietę obrazu działającego kontenera. Nie zgaduj wersji na jedynej kopii danych.
+
+### Działające Immich v3 z PostgreSQL 14
+
+**Aktualizuj** pozostaje w bieżącej serii. Dopiero poniższa procedura zmienia wersję główną. Przejrzyj [zmiany w Immich v4](https://immich.app/blog/v4-migration) i [zasady wykonywania kopii](https://docs.immich.app/administration/backup-and-restore/).
+
+1. Sprawdź odtwarzanie kopii zdjęć i bazy na osobnej maszynie. Pobierz prywatny ZIP. Zaktualizuj aplikację mobilną do v3 lub v4 i zaplanuj przerwę. Zapewnij internet do pobrania obrazów oraz modeli.
+2. W **Immich → Przejście na Immich v4** kliknij **Sprawdź przejście na v4**. Odczytaj docelową wersję, UUID, lokalizację kopii i ostrzeżenia. Sprawdzenie nie zatrzymuje aplikacji.
+3. Wybierz **Przejdź do Immich v4** i wpisz `IMMICH V4`. Panel pobierze obrazy, wstrzyma zapisy, zapisze konfigurację i zrzut SQL z sumą SHA-256 w `/var/backups/server-manager/`, a następnie uruchomi v4.0.1 z PostgreSQL 14. Zrzut nie obejmuje zdjęć. Dla rozpoznanego projektu z pulpitu wtyczka przejmie autostart przez systemd. Stare pliki zostaną na miejscu. Nie uruchamiaj ponownie projektu z pulpitu.
+4. Sprawdź logowanie, oryginały, miniatury, wyszukiwanie, telefon i dostęp przez proxy. Pobierz nowy ZIP. Przy błędzie sprawdź konsolę i logi kontenerów. Po rozpoczęciu zmiany schematu nie cofaj samego obrazu.
+5. **Opcjonalnie** wykonaj oddzielną próbę po weryfikacji v4. Wybierz **Sprawdź migrację bazy → Aktualizuj PostgreSQL do 19** i wpisz `POSTGRES 19`. Panel ponownie wykona kopię i użyje obrazu migracyjnego. Poczekaj na przebudowę indeksów i sprawdź wyszukiwanie. Zachowaj `14.bak` i niezależną kopię danych.
+
+Automatyczna migracja obejmuje rozpoznane projekty o standardowym układzie czterech usług. Zmodyfikowany Compose, inne obrazy bazy, dodatkowe katalogi lub niezgodne dane wymagają indywidualnej weryfikacji. Wydanie przeszło testy na symulowanych kontenerach. Przed zastosowaniem na działającym serwerze przećwicz migrację na kopii.
+
 ## Zasilanie i czas
 
 Otwórz **Procesy → Zasilanie i czas**. Harmonogram jest domyślnie wyłączony. Panel pokazuje czas i strefę serwera. Przed ustawieniem planu sprawdź datę i synchronizację w przeglądzie Cockpita.
@@ -107,7 +135,7 @@ W menu po lewej wybierz **Immich** lub **Seafile**. Karta pokazuje stan, wersję
 
 W przypadku wcześniejszych, rozpoznanych projektów z pulpitu użyj **Aktualizuj Immich** albo **Aktualizuj Seafile**. Potwierdź przez **Pobierz i aktualizuj**. Postęp widać w konsoli zadania. Używany jest dotychczasowy kanał obrazu, np. v3 albo 13.0-latest. Tagi przypięte do konkretnej wersji, w tym OnlyOffice 8.1.0.1, pozostają przypięte. Panel sprawdza UUID, katalogi, wersje i zgodność usług oraz zapisuje prywatną kopię plików Compose i .env. Bazy i ich obrazy pozostają bez zmian. Zatrzymany projekt zostaje zatrzymany.
 
-Przed aktualizacją zabezpiecz osobno biblioteki i bazy. Polecenia kontrolne na serwerze to `sudo python3 /usr/local/lib/server-manager/backend/cli.py immich verify-update` i analogicznie `seafile verify-update`. Sprawdzają wcześniejsze projekty bez pobierania obrazów. Dla nowych instalacji panel korzysta z dołączonych szablonów, a dla Immich sprawdza najnowsze wydanie w tej samej linii poprawek. Zmiana głównej wersji wymaga planu migracji.
+Przed aktualizacją zabezpiecz osobno biblioteki i bazy. Polecenia kontrolne na serwerze to `sudo python3 /usr/local/lib/server-manager/backend/cli.py immich verify-update` i analogicznie `seafile verify-update`. Sprawdzają wcześniejsze projekty bez pobierania obrazów. Dla nowych instalacji panel korzysta z dołączonych szablonów, a dla Immich sprawdza najnowsze wydanie w tej samej linii poprawek. Do zmiany z v3 na v4 użyj [osobnego planu migracji](#działające-immich-v3-z-postgresql-14).
 
 Polecenia poniżej uruchamiaj w rozpakowanym katalogu `plugin`, w którym znajduje się folder `scripts`.
 

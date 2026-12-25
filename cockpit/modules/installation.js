@@ -10,7 +10,7 @@ const steps = [
   ['Otwórz Procesy', 'Zaloguj się do Cockpita przez HTTPS na porcie 9090 i włącz dostęp administracyjny. Wybierz Konfigurator i odzyskiwanie. Sprawdź zasoby, sieć i wykryte usługi.'],
   ['Wybierz dysk danych', 'Porównaj model, pojemność i UUID. W Dyskach przeskanuj partycję i wybierz ją jako dysk danych. Zaznacz montowanie przy starcie. Dla dysku z danymi pomiń formatowanie. Sprawdź stan ochrony i wolne miejsce.'],
   ['Przywróć ustawienia lub zacznij od zera', 'Dla zachowanych bibliotek odczytaj manifest .server-manager. Zweryfikuj wersje aplikacji i baz, poprzednie hasła i JWT. Przy brakach zatrzymaj się i sprawdź kopie. Dla rozpoznanych projektów na pulpicie przycisk Aktualizuj korzysta z istniejących tagów Compose.'],
-  ['Zainstaluj Docker i aplikacje', 'Przed Seafile otwórz Stronę startową. Jeśli brakuje nginx, kliknij „Zainstaluj nginx i stronę”. Instalacja pierwszej aplikacji pobiera automatycznie brakujący Docker Engine i Compose ze stabilnego repozytorium Docker. W Aplikacjach wybierz port i autostart Immich. Pierwsze konto załóż na stronie Immich. Przy instalacji Seafile podaj e-mail, hasło, host LAN i opcjonalnie MagicDNS. OnlyOffice używa wspólnego JWT.'],
+  ['Zainstaluj Docker i aplikacje', 'Przed Seafile otwórz Stronę startową. Jeśli brakuje nginx, kliknij „Zainstaluj nginx i stronę”. Instalacja pierwszej aplikacji pobiera automatycznie brakujący Docker Engine i Compose ze stabilnego repozytorium Docker. W zakładce Immich wybierz port, autostart i dane bazy. Na pustym dysku możesz zostawić hasło puste. Przy odzyskiwaniu wpisz poprzednie dane i wersję lub wczytaj stary .env. Po sprawdzeniu zdjęć możesz wybrać „Sprawdź przejście na v4”. Pierwsze konto załóż na stronie Immich. Przy instalacji Seafile podaj e-mail, hasło, host LAN i opcjonalnie MagicDNS. OnlyOffice używa wspólnego JWT.'],
   ['Sprawdź proxy i dokumenty', 'Na nowym serwerze nginx obsługuje Seafile i ścieżkę /onlyoffice/ na wspólnym porcie. Nie zastępuj istniejącego proxy bez porównania konfiguracji. Uruchom diagnostykę OnlyOffice, prześlij plik i sprawdź zapis dokumentu.', 'sudo nginx -t\nsudo bash scripts/doctor.sh'],
   ['Skonfiguruj udziały', 'Zainstaluj Sambę, dodaj użytkowników i wybierz katalog udziału. Sprawdź zapis i odczyt z drugiego komputera. Katalog eksportu konfiguracji zawiera hasła i nie powinien być udostępniany.'],
   ['Włącz dostęp zdalny', 'Zaloguj urządzenie w Tailscale, sprawdź IPv4 i MagicDNS. Dodaj osobne reguły HTTPS Serve dla aplikacji i strony startowej. Sprawdź zapis dokumentu z urządzenia w tailnecie. W SSH sprawdź aktywne sesje i porty.'],
@@ -34,7 +34,7 @@ function download(name, blob) {
   setTimeout(()=>URL.revokeObjectURL(href),5000);
 }
 
-export async function renderInstallation(root) {
+export async function renderInstallation(root, ctx) {
   clear(root);
   const output=el('section',{class:'card',hidden:true});
   const form=el('form',{class:'card',autocomplete:'off'});
@@ -84,7 +84,12 @@ export async function renderInstallation(root) {
     } catch(error){showToast(error.message,'error');}
     finally{for (const field of form.elements) field.disabled=false;}
   });
-  root.append(el('section',{class:'card guide'},el('div',{class:'card-head'},
+  root.append(el('section',{class:'card'},
+    el('h3',{class:'card-title',text:'Instalacja bez własnych plików'}),
+    el('p',{class:'card-meta',text:'Zacznij od dysku. Wybierz aplikację i podaj dane w formularzu. Panel sam przygotuje Docker, Compose, pliki .env i katalogi. Generator poniżej jest opcjonalny.'}),
+    el('div',{class:'btn-row'},button('1. Wybierz dysk',()=>ctx.navigate('storage')),
+      button('2. Immich',()=>ctx.navigate('immich')),button('Seafile i OnlyOffice',()=>ctx.navigate('seafile')))),
+    el('section',{class:'card guide'},el('div',{class:'card-head'},
     el('h3',{class:'card-title',text:'Od Debiana do domowego serwera'}),
     el('a',{class:'btn btn-primary btn-sm',href:'server-manager.tar.gz',download:'server-manager.tar.gz',text:'Pobierz wtyczkę'})),
     ...steps.map(([title,text,code],i)=>el('details',{},el('summary',{text:(i+1)+'. '+title}),el('p',{text}),

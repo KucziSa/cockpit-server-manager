@@ -115,6 +115,9 @@ def execute_async_job(
         if payload.get("confirmed") is not True:
             raise ValidationError("Potwierdź aktualizację istniejącego projektu.")
         return update_existing(runner, module, log=log)
+    if module == "immich" and action in ("migrate-v4", "migrate-pg19"):
+        from backend.immich.migration import migrate
+        return migrate(runner, action, payload, log)
     if module == "immich" and action == "install":
         return install_immich(
             runner,
@@ -124,6 +127,8 @@ def execute_async_job(
             autostart=bool(payload.get("autostart", True)),
             recovery_mode=bool(payload.get("recovery_mode", False)),
             db_password=str(payload.get("db_password", "")),
+            db_username=str(payload.get("db_username", "")),
+            db_name=str(payload.get("db_name", "")),
             log=log,
         )
     if module == "immich" and action == "update":
@@ -290,6 +295,9 @@ def dispatch(
 
     # Apps (unified)
     if module == "apps":
+        if action == "private-export":
+            from backend.immich.settings import private_export
+            return private_export(r, data)
         if action == "list":
             return {"apps": list_apps_status(r), "immich_hwaccel": detect_hwaccel()}
         if action == "status":
@@ -305,6 +313,13 @@ def dispatch(
 
     # Immich
     if module == "immich":
+        if action == "migration-plan":
+            from backend.immich.migration import plan
+            return plan(r, data.get("action"))
+        if action in ("migrate-v4","migrate-pg19"):
+            if data.get("confirmed") is not True or not data.get("uuid") or not data.get("version"):
+                raise ValidationError("Sprawdź i potwierdź plan migracji.")
+            return submit_job(r, group="immich", module="immich", action=action, payload=data)
         if action == "check-version":
             return check_latest_immich_version()
         if action == "hwaccel":

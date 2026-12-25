@@ -3,13 +3,12 @@ from __future__ import annotations
 
 import json
 import re
-import os
 from pathlib import Path
-import shutil
 import time
 from typing import Any, Callable
 import urllib.request
 
+from .settings import check_cluster, credentials, recovered_version, saved_settings, tag, verify_connection
 from ..apps.manager import (
     update_images,
     get_app_status,
@@ -69,6 +68,26 @@ def check_latest_immich_version(*, timeout: int = 8) -> dict[str, Any]:
     return {"latest": default_ver, "source": "pinned_fallback"}
 
 
+def same_series(current, *, timeout=8):
+    """Only consider full, stable release tags within the configured major."""
+    current = tag(current)
+    major = current.split(".")[0]
+    def parts(value):
+        return tuple(map(int,value[1:].split(".")))
+    try:
+        url = load_immich_versions()["github_release_api"].removesuffix("/latest")+"?per_page=100"
+        req = urllib.request.Request(url,headers={"User-Agent":"server-manager-cockpit"})
+        with urllib.request.urlopen(req,timeout=timeout) as response:
+            candidates = [row["tag_name"] for row in json.load(response)
+                          if not row.get("prerelease") and not row.get("draft")
+                          and re.fullmatch(major+r"\.[0-9]+\.[0-9]+",row.get("tag_name",""))]
+        if candidates:
+            return dict(latest=max([current,*candidates],key=parts),source="github")
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+        pass
+    return dict(latest=current,source="unverified")
+
+
 def install_immich(
     runner: CommandRunner,
     *,
@@ -78,6 +97,8 @@ def install_immich(
     autostart: bool = True,
     recovery_mode: bool = False,
     db_password: str = "",
+    db_username: str = "",
+    db_name: str = "",
     log: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """
@@ -120,34 +141,26 @@ def install_immich(
         pg_image = meta["postgres_image"]
         if recovery_mode:
             state = scan["immich"]
-            saved = ((scan["portable_manifest"] or {}).get("apps") or {}).get("immich", {})
-            recorded = saved.get("version") or load_config()["apps"]["immich"].get("version")
-            if not recorded and not version:
-                raise ConflictError("Podaj wersję Immich używaną przed odtworzeniem.")
-            if recorded and version and version != recorded:
-                raise ConflictError("Podana wersja Immich różni się od zapisanej wersji.")
-            target_ver = validate_version_tag(recorded or version)
-            if state["postgres_version"] == "14" and target_ver.lstrip("v").split(".")[0] in ("2","3"):
+            recorded, private = saved_settings(mp, scan)
+            target_ver = recovered_version(recorded, version)
+            db_password = db_password or private.get("DB_PASSWORD", "")
+            db_username = db_username or private.get("DB_USERNAME", "")
+            db_name = db_name or private.get("DB_DATABASE_NAME", "")
+            if state["postgres_version"] == "14" and target_ver.split(".")[0] in ("v2","v3","v4"):
                 pg_image = meta["legacy_postgres_image"]
             elif (not state["postgres_present"] or state["postgres_version"] != meta["postgres_major"]
                   or target_ver.lstrip("v").split(".")[0] != meta["default_version"].lstrip("v").split(".")[0]):
                 raise ConflictError("Nie potwierdzono zgodnej wersji PostgreSQL. Przywróć bazę przed odzyskaniem.")
+            check_cluster(mp, state["postgres_version"])
             if not state["library_present"] or state["legacy_upload_dir"]:
                 raise ConflictError("Brak biblioteki w immich/library. Sprawdź lokalizację zdjęć przed odzyskaniem.")
 
         if validated_port in (9090,16233,18080) or runner.run(
                 ["ss", "-H", "-ltn", "sport", "=", f":{validated_port}"], timeout=10).stdout.strip():
             raise ConflictError(f"Port {validated_port} jest zajęty lub zarezerwowany. Wybierz inny port Immich.")
-        # Preserve or generate DB password
-        secret_backup = portable_dir(mp) / "secrets" / "immich.env"
-        if recovery_mode and not db_password and secret_backup.is_file():
-            existing_env = parse_dotenv(secret_backup.read_text(encoding="utf-8"))
-            db_password = existing_env.get("DB_PASSWORD", "")
-        if recovery_mode and not db_password:
-            raise AppError(
-                "Tryb odzyskiwania wymaga hasła DB_PASSWORD istniejącej bazy Immich.",
-                code="MISSING_SECRET",
-            )
+        db_username = db_username or "postgres"
+        db_name = db_name or "immich"
+        credentials(db_password, db_username, db_name, recovery_mode)
         final_db_pass = db_password or generate_secret(24)
 
         paths = default_locations(mp)
@@ -160,8 +173,8 @@ def install_immich(
             "IMMICH_VERSION": target_ver,
             "IMMICH_REDIS_IMAGE": meta["redis_image"],
             "IMMICH_POSTGRES_IMAGE": pg_image,
-            "DB_USERNAME": "postgres",
-            "DB_DATABASE_NAME": "immich",
+            "DB_USERNAME": db_username,
+            "DB_DATABASE_NAME": db_name,
             "DB_PASSWORD": final_db_pass,
         }
         env_text = render_dotenv(env_entries, header="Managed by server-manager (Immich)")
@@ -171,6 +184,9 @@ def install_immich(
 
         sdir = ensure_dir(stack_dir_for("immich"), mode=0o700)
         src_stack = get_plugin_root() / "stacks" / "immich"
+        for name in (".env", "compose.yaml", "compose.hwaccel.yaml"):
+            if (sdir / name).is_file():
+                backup_file(sdir / name, get_backup_dir() / "immich", prefix="pre-install-")
         compose_dest = sdir / "compose.yaml"
         atomic_write_text(compose_dest, (src_stack / "compose.yaml").read_text(encoding="utf-8"), mode=0o600)
 
@@ -181,6 +197,8 @@ def install_immich(
             hw_dest = sdir / "compose.hwaccel.yaml"
             atomic_write_text(hw_dest, (src_stack / "compose.hwaccel.yaml").read_text(encoding="utf-8"), mode=0o600)
             compose_files.append(hw_dest)
+        else:
+            (sdir / "compose.hwaccel.yaml").unlink(missing_ok=True)
 
         atomic_write_text(sdir / ".env", env_text, mode=0o600)
 
@@ -197,6 +215,23 @@ def install_immich(
         runner.run([*compose_cmd, "pull"], cwd=sdir, timeout=1800, log=log)
         verify_mount_guard(runner, app="immich")
 
+        if recovery_mode:
+            if log:
+                log("Sprawdzanie dostępu do zachowanej bazy przed uruchomieniem Immich…")
+            runner.run([*compose_cmd, "up", "-d", "--no-deps", "--no-build", "--pull", "never",
+                        "--wait", "--wait-timeout", "300", "database"], cwd=sdir, timeout=360, log=log)
+            try:
+                verify_connection(runner, state["postgres_version"])
+            except ConflictError:
+                # The project was empty before this attempt. Keep the bind mount and
+                # remove only the temporary DB container so the form can be retried.
+                verify_mount_guard(runner, app="immich")
+                check_project_ownership(runner, "immich")
+                runner.run([*compose_cmd, "stop", "database"], cwd=sdir, timeout=150)
+                runner.run([*compose_cmd, "rm", "-f", "database"], cwd=sdir, timeout=60)
+                raise
+            verify_mount_guard(runner, app="immich")
+
         if log:
             log("5/7 Instalacja dedykowanej jednostki systemd (server-manager-immich.service)…")
         install_systemd_unit(runner, "immich", stack_dir=sdir, mount_point=str(mp), compose_files=compose_files)
@@ -204,9 +239,18 @@ def install_immich(
 
         if log:
             log("6/7 Uruchamianie stosu Immich…")
-        runner.run(["systemctl", "start", "server-manager-immich.service"], timeout=300, log=log)
+        verify_mount_guard(runner, app="immich")
+        runner.run(["systemctl", "start", "server-manager-immich.service"], timeout=380, log=log)
+        if "." not in target_ver:
+            detected = get_app_status(runner, "immich").get("version", "")
+            if re.fullmatch(r"v?[234]\.[0-9]+\.[0-9]+", detected) and tag(detected).startswith(target_ver+"."):
+                target_ver = tag(detected)
+                # Record the observed release in the manifest. Only the channel
+                # tag is available locally for systemd's --pull never restart.
+
 
         # Persist config & portable recovery copies
+        verify_mount_guard(runner, app="immich")
         cfg = load_config()
         cfg["apps"]["immich"].update(
             {
@@ -228,7 +272,9 @@ def install_immich(
         atomic_write_text(portable_dir(mp) / "stacks" / "immich-compose.yaml", compose_dest.read_text(encoding="utf-8"), mode=0o600)
 
         if log:
-            log("7/7 Immich został uruchomiony i zapisano konfigurację przenośną.")
+            log(f"7/7 Immich {target_ver} działa na porcie {validated_port}. W zakładce Immich pobierz prywatny ZIP. Zabezpiecz go razem z kopią bazy i zdjęć na osobnym nośniku.")
+            if not recovery_mode:
+                log("Otwórz Immich w zaufanej sieci i załóż konto administratora. Zachowaj jego e-mail oraz hasło oddzielnie.")
         return {"installed": True, "version": target_ver, "port": validated_port, "status": get_app_status(runner, "immich")}
 
 
@@ -262,10 +308,20 @@ def update_immich(
 
         env_data = parse_dotenv(env_path.read_text(encoding="utf-8"))
         current_ver = env_data.get("IMMICH_VERSION", "")
-        new_ver = validate_version_tag(target_version) if target_version else check_latest_immich_version()["latest"]
+        if "." not in current_ver and before.get("version") and "." in before["version"]:
+            current_ver = recovered_version(current_ver,before["version"])
+        if target_version:
+            new_ver = validate_version_tag(target_version)
+        else:
+            result = same_series(current_ver)
+            if result["source"] == "unverified":
+                raise ConflictError("Nie udało się potwierdzić wydania w tej serii. Spróbuj ponownie później.")
+            new_ver = result["latest"]
 
         current = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", current_ver)
         target = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", new_ver)
+        if not current and target and tag(current_ver) == "v"+target[1]:
+            current = target
         if (not current or not target or current[1] != target[1]
                 or tuple(map(int, target.groups())) < tuple(map(int, current.groups()))):
             raise ConflictError("Zmiana głównej wersji lub cofnięcie Immich wymaga planu migracji i kopii bazy.")

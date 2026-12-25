@@ -39,7 +39,7 @@ def read_job(job_id: str, *, tail_bytes: int = 100_000) -> dict[str, Any]:
         data["log"] = ""
     if data.get("state") in ("queued", "running"):
         updated = float(data.get("updated_at_ts", 0))
-        if updated and time.time() - updated > (86400 if data.get("group") == "backup" else STALE_JOB_SECONDS):
+        if updated and time.time() - updated > (86400 if data.get("group") == "backup" or data.get("action","").startswith("migrate-") else STALE_JOB_SECONDS):
             data["state"] = "error"
             data["message"] = "Zadanie przekroczyło limit czasu lub zostało przerwane. Sprawdź dziennik systemd."
     return data
@@ -192,7 +192,7 @@ def submit_job(
                     "--collect",
                     f"--unit={unit_name}",
                     "--property=Type=exec",
-                    "--property=RuntimeMaxSec=86400" if group == "backup" else "--property=RuntimeMaxSec=3600",
+                    "--property=RuntimeMaxSec=86400" if group == "backup" or action.startswith("migrate-") else "--property=RuntimeMaxSec=3600",
                     "/usr/bin/python3",
                     script,
                     "jobs",

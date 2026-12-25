@@ -20,6 +20,16 @@ const mock=(config)=>{
     'installation/generate':{files:{'immich/.env':'test'}},'installation/desktop':{existing:['immich']},
     'wizard/detect':{system:overview.system,wizard:{},docker:{},storage:{guard},missing_dependencies:[]}};
   window.calls=[];
+  window.immichState=(mode)=>{
+    const app=apps[0];
+    const restore=mode==='restore',external=mode==='external';
+    Object.assign(app,{external,installed:!restore,install_state:restore?'not_installed_data_found':'running',
+      runtime_state:restore?'not_installed':'running',health:'healthy',version:mode==='v4'?'v4.0.1':'v3.2.2',
+      existing:external?{supported:true,channel:'v3',directory:'/test',running:true}:null,
+      setup:{library:true,pg:'14',has_password:false,previous:''}});
+    replies['immich/migration-plan']={mount:'/test',uuid:'test-id',version:app.version,external,target:'v4.0.1'};
+    replies['apps/private-export']={files:{'immich/.env':'test'}};
+  };
   window.externalStacks = () => {
     for (const app of apps) {
       Object.assign(app, {external:true, installed:true, install_state:'running', log_container:app.app+'-1',existing:{supported:true,channel:'tag',directory:'/test',running:true},
@@ -100,6 +110,43 @@ try {
   await page.locator('#dialog-foot [type=submit]').click();
   await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='seafile/install' && v.port===8181 && v.admin_email==='test@example.org'));
   assert.equal(await page.locator('[name=admin_password]').count(),0);
+  await visit('immich');
+  await page.getByText('Zainstaluj immich',{exact:true}).click();
+  await page.locator('#dialog-foot [type=submit]').click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='immich/install' && !v.recovery_mode && v.db_password==='' && v.db_name==='immich'));
+  await page.evaluate(()=>window.immichState('restore'));
+  await visit('immich');
+  await page.getByText('Odzyskaj istniejącą instalację').click();
+  await page.getByText('Mam stary .env (opcjonalnie)').click();
+  await page.locator('input[type=file]').setInputFiles({name:'.env',mimeType:'text/plain',buffer:Buffer.from('IMMICH_VERSION=v3\nDB_PASSWORD=ExampleOnly123')});
+  await page.getByText(/Wczytano rozpoznane/).waitFor();
+  assert.equal(await page.locator('[name=version]').inputValue(),'v3');
+  await page.keyboard.press('Escape');
+  await page.getByText('Odzyskaj istniejącą instalację').click();
+  assert.equal(await page.locator('[name=db_password]').inputValue(),'');
+  await page.fill('[name=version]','v3.2.2');
+  await page.fill('[name=db_password]','ExampleOnly123');
+  await page.locator('#dialog-foot [type=submit]').click();
+  await page.getByText('Mam kopię, odzyskaj').click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='immich/install' && v.recovery_mode && v.version==='v3.2.2'));
+  for(const [mode,action,word] of [['external','migrate-v4','IMMICH V4'],['v4','migrate-pg19','POSTGRES 19']]){
+    await page.evaluate(m=>window.immichState(m),mode);
+    await visit('immich');
+    await page.getByText(mode==='external'?'Sprawdź przejście na v4':'Sprawdź migrację bazy',{exact:true}).click();
+    await page.getByText(mode==='external'?'Przejdź do Immich v4':'Aktualizuj PostgreSQL do 19',{exact:true}).click();
+    assert.equal(await page.locator('#dialog-foot .btn-danger').isDisabled(),true);
+    await page.fill('#dialog-body input',word);
+    await page.locator('#dialog-foot .btn-danger').click();
+    await page.waitForFunction(a=>window.calls.some(([k,v])=>k==='immich/'+a && v.confirmed && v.uuid==='test-id'),action);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+  }
+  await page.getByText('Pobierz prywatny ZIP').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>window.calls.some(([k])=>k==='apps/private-export')),false);
+  await page.getByText('Pobierz prywatny ZIP').click();
+  const take=page.waitForEvent('download');
+  await page.getByText('Pobierz prywatnie').click();
+  assert.equal((await take).suggestedFilename(),'immich-prywatna-konfiguracja.zip');
   await visit('dashboard');
   await page.locator('#view-root input[type=text]').first().fill('Mój NAS');
   await page.locator('.home-preview').getByText(/Mój NAS/).waitFor();

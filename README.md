@@ -109,6 +109,16 @@ Przy wyborze dysku systemowego porównaj urządzenie, UUID i wolne miejsce. Zatw
 4. Otwórz Immich w zaufanej sieci i załóż pierwsze konto administratora. Zachowaj jego e-mail i hasło oddzielnie od hasła PostgreSQL.
 5. Wróć do **Immich → Co zachować na wypadek awarii? → Pobierz prywatny ZIP**. Zapisz go w zaszyfrowanym miejscu poza serwerem. Zawiera rzeczywiste pliki projektu, jawne hasła i instrukcję z wersją, portem i UUID. Podobny eksport jest w zakładce **Seafile**. Bibliotekę, dokumenty i zrzut bazy zabezpiecz osobno.
 
+### Machine Learning i błąd 500 przy wyszukiwaniu
+
+Jeśli w logu ML widzisz nasłuch na 2283, a wyszukiwanie inteligentne zwraca HTTP 500, zaktualizuj wtyczkę i otwórz **Procesy → Immich → Sprawdź Machine Learning**. Potwierdź sprawdzenie i ewentualną naprawę. Wynik zobaczysz w dzienniku zadania.
+
+Panel sprawdza z kontenera serwera adres `http://immich-machine-learning:3003/ping`. Jeśli usługa odpowie, panel pozostawi ją bez zmian. W razie braku odpowiedzi w rozpoznanej, działającej instalacji zapisze kopię Compose, odtworzy wyłącznie ML z lokalnego obrazu i powtórzy test. Zachowa bibliotekę, bazę, .env i autostart.
+
+W nowych instalacjach port z formularza określa adres dostępny z sieci domowej. Wewnątrz Dockera [domyślne porty Immich](https://docs.immich.app/install/environment-variables/#ports) to 2283 dla serwera i 3003 dla ML. Portu ML nie trzeba otwierać na hoście. Jeżeli korzystasz ze zdalnego ML, sprawdź swój adres w administracji Immich.
+
+Po naprawie ponów wyszukiwanie. Jeśli brakuje wyników dla części zdjęć, sprawdź w administracji Immich kolejkę wyszukiwania inteligentnego i uruchom zadania dla brakujących elementów. Pierwsze użycie może wymagać pobrania modelu.
+
 ### Masz zdjęcia i bazę po reinstalacji Debiana
 
 Wybierz stary dysk **bez formatowania** i kliknij **Immich → Odzyskaj istniejącą instalację**. Do odzyskania wystarczą kompletne katalogi `immich/library` i `immich/postgres` w obsługiwanym układzie oraz poprzednie dane konfiguracyjne. Wpisz je w formularzu lub użyj **Mam stary .env (opcjonalnie)**. Panel odtworzy oba pliki. Szczegóły znajdziesz w [instrukcji odzyskiwania](docs/RECOVERY.md).

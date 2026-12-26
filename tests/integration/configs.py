@@ -31,6 +31,10 @@ with tempfile.TemporaryDirectory() as tmp:
             assert len(services) == 4
             server = services["immich-server"]
             assert str(server["ports"][0]["published"]) == "2383"
+            assert server["ports"][0]["target"] == 2283
+            assert server["environment"]["IMMICH_PORT"] == "2283"
+            ml = services["immich-machine-learning"]
+            assert ml["environment"]["IMMICH_PORT"] == "3003" and not ml.get("ports")
             assert {v["target"] for v in server["volumes"]} >= {"/data", "/cache"}
             assert server["environment"]["DB_PASSWORD"] == services["database"]["environment"]["POSTGRES_PASSWORD"]
             assert "postgres:19-" in services["database"]["image"]

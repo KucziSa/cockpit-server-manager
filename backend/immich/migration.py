@@ -19,7 +19,7 @@ from ..docker.manager import check_project_ownership
 from ..storage.guard import verify_mount_guard
 from ..storage.manager import inspect_data_directory
 from .manager import load_immich_versions
-from .settings import check_cluster, credentials, recovered_version, tag, verify_connection
+from .settings import check_cluster, credentials, is_legacy_compose, recovered_version, tag, verify_connection
 
 UNIT = "server-manager-immich.service"
 SERVICES = {"immich-server":"immich_server", "immich-machine-learning":"immich_machine_learning",
@@ -91,6 +91,8 @@ def verified_source(runner, action):
     else:
         check_project_ownership(runner, "immich")
         for name, body in files.items():
+            if name == "compose.yaml" and is_legacy_compose(body.encode()):
+                continue
             if name != ".env" and body != (get_plugin_root()/"stacks/immich"/name).read_text():
                 raise ConflictError("Zmieniono szablon Immich. Porównaj go z paczką przed migracją.")
         if not app["unit_loaded"]:

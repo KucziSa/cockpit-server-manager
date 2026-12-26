@@ -157,6 +157,9 @@ def execute_async_job(
         if payload.get("confirmed") is not True:
             raise ValidationError("Potwierdź aktualizację istniejącego projektu.")
         return update_existing(runner, module, log=log)
+    if module == "immich" and action == "repair-ml":
+        from backend.immich.ml import repair_ml
+        return repair_ml(runner, payload, log)
     if module == "immich" and action in ("migrate-v4", "migrate-pg19"):
         from backend.immich.migration import migrate
         return migrate(runner, action, payload, log)
@@ -335,6 +338,10 @@ def dispatch(
 
     # Immich
     if module == "immich":
+        if action == "repair-ml":
+            if data.get("confirmed") is not True or not data.get("uuid"):
+                raise ValidationError("Potwierdź naprawę Machine Learning i sprawdź dysk danych.")
+            return submit_job(r, group="immich", module="immich", action=action, payload=data)
         if action == "migration-plan":
             from backend.immich.migration import plan
             return plan(r, data.get("action"))

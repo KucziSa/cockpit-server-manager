@@ -1,4 +1,8 @@
-# Przekazanie prac z 25 grudnia 2026
+# Przekazanie prac z 26 grudnia 2026
+
+## v0.4.4 — Machine Learning w Immich
+
+Zmiany obejmują stacks/immich, backend/immich/ml.py, settings.py, migration.py, apps/cleanup.py, CLI, cockpit/modules/apps.js, testy i dokumentację. Serwer nasłuchuje na 2283, ML na 3003. Port hosta pozostaje konfigurowalny. Przeszły 103 testy Python, 7 Node, Bash, symulacje instalacji i test Chrome. Kontrola ML nie odczytuje prywatnych zdjęć. Pełny test wymaga wyszukania zdjęcia w zalogowanej sesji po indeksowaniu. Przy dalszych problemach sprawdź logi pobierania modeli i ustawienia adresów ML.
 
 ## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
 

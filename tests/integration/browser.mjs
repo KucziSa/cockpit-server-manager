@@ -57,7 +57,7 @@ const mock=(config)=>{
         disk.selected=true;
         for(const a of apps)Object.assign(a,{data_path:disk.path+'/'+a.app,storage_mode:'system',storage_uuid:disk.uuid});
       }
-      if (key.endsWith('/update') || key==='backup/update-all' || key==='nginx/install') {
+      if (key.endsWith('/update') || key==='backup/update-all' || key==='nginx/install' || key==='immich/repair-ml') {
         const job_id=String(window.calls.length);
         data={job_id};
         jobs.set(job_id,{module:args[2],action:args[3],key,job_id,reads:0});
@@ -182,6 +182,13 @@ try {
     await page.waitForFunction(a=>window.calls.some(([k,v])=>k==='immich/'+a && v.confirmed && v.uuid==='test-id'),action);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
   }
+  await page.getByText('Sprawdź Machine Learning',{exact:true}).click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>window.calls.some(([k])=>k==='immich/repair-ml')),false);
+  await page.getByText('Sprawdź Machine Learning',{exact:true}).click();
+  await page.getByText('Sprawdź i w razie potrzeby napraw',{exact:true}).click();
+  await page.waitForFunction(()=>window.calls.some(([k,v])=>k==='immich/repair-ml' && v.confirmed && v.uuid==='system-123'));
+  await page.locator('.job-console').filter({hasText:'immich/repair-ml dziennik'}).getByText('Zamknij dziennik').click();
   await page.getByText('Pobierz prywatny ZIP').click();
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(()=>window.calls.some(([k])=>k==='apps/private-export')),false);

@@ -221,6 +221,22 @@ function buildAppCard(app, hwaccelInfo, ctx, detail = false) {
       }),
     );
 
+    if (detail && app.app === 'immich') {
+      actions.append(el('button', {
+        type: 'button', class: 'btn btn-secondary btn-sm', text: 'Sprawdź Machine Learning',
+        disabled: !app.storage_ok || !app.storage_uuid || app.runtime_state !== 'running',
+        onClick: async () => {
+          const ok = await confirmDialog({
+            title: 'Sprawdzić połączenie z Machine Learning?',
+            message: 'Panel sprawdzi port 3003 z kontenera Immich. Jeśli ML odpowiada, konfiguracja pozostanie bez zmian.',
+            details: 'Jeśli ML nie odpowiada, panel zapisze kopię Compose i odtworzy tylko kontener ML. Wyszukiwanie może być chwilowo niedostępne.',
+            confirmText: 'Sprawdź i w razie potrzeby napraw',
+          });
+          if (ok) await ctx.runJob('immich', 'repair-ml', {confirmed:true, uuid:app.storage_uuid}, 'Sprawdzanie Machine Learning');
+        },
+      }));
+    }
+
     if (app.app === 'seafile') {
       actions.append(
         el('button', {

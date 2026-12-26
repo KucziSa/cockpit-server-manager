@@ -12,6 +12,8 @@ services:
       - /etc/localtime:/etc/localtime:ro
     env_file:
       - .env
+    environment:
+      IMMICH_PORT: "2283"
     ports:
       - "${IMMICH_PORT:-2283}:2283"
     depends_on:
@@ -34,6 +36,8 @@ services:
       - model-cache:/cache
     env_file:
       - .env
+    environment:
+      IMMICH_PORT: "3003"
     restart: "no"
     healthcheck:
       disable: false

@@ -1,4 +1,10 @@
-# Zadania po przeglądzie z 25 grudnia 2026
+# Zadania po przeglądzie z 26 grudnia 2026
+
+## v0.4.4 — Machine Learning w Immich
+
+- [x] Oddzielne porty serwera i ML w szablonie, instalatorze i eksporcie.
+- [x] Kontrola połączenia z serwera, naprawa ML i test wycofania po błędzie.
+- [ ] Sprawdzenie wyszukiwania na koncie z zaindeksowaną biblioteką.
 
 ## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
 

@@ -1,5 +1,9 @@
 # DECISIONS.md — Rejestr decyzji architektonicznych (ADR)
 
+## v0.4.4 — Machine Learning w Immich
+
+Zachowujemy zgodność z IMMICH_PORT we wcześniejszych plikach .env. W Compose nadpisujemy port nasłuchu oddzielnie dla każdej usługi. Port 3003 pozostaje wewnętrzny. Naprawa wymaga potwierdzenia, poprawnego UUID, rozpoznanego szablonu i zgodności lokalnego obrazu z działającym kontenerem.
+
 ## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
 
 OnlyOffice 8.1 składa przekierowanie z X-Forwarded-Host oraz X-Forwarded-Prefix. Zachowujemy ścieżkę w pierwszym nagłówku i usuwamy drugi. Reguła dokładna dla /onlyoffice/editor-callback/ przekazuje pełne URI do Seahub. Pozostałe żądania pod /onlyoffice/ obsługuje Document Server. Testy proxy korzystają z lokalnego adresu. Dopuszczamy jedno przekierowanie do wersjonowanej ścieżki edytora. Trasę zapisu sprawdzamy w pliku aktywnej witryny. Seahub rejestruje nawet OPTIONS jako błąd powiadomienia.

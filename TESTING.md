@@ -1,5 +1,9 @@
 # TESTING.md — Strategia testowania, wyniki i procedury
 
+## v0.4.4 — Machine Learning w Immich
+
+Przeszły 103 testy Pythona, 7 Node, kontrola Bash, Chrome z symulacją Cockpita oraz symulacje instalacji w obu trybach dysku z walidacją Docker Compose. Sprawdzono port hosta 2383, port serwera 2283, wewnętrzny port ML 3003, brak publikacji ML i zachowanie ustawień po migracji. Próby naprawy obejmują anulowanie, prawidłowe połączenie, błędny UUID, obcy projekt, zmieniony szablon i przywrócenie konfiguracji.
+
 ## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
 
 Przeszło 99 testów Pythona i 7 Node, kontrola Bash oraz symulacje instalacji w obu trybach dysku. Na Debianie z OnlyOffice 8.1.0.1 odtworzono HTTP 404 dla strony po przekierowaniu i powiadomienia o zapisie. Po zmianie przeszły nginx -t, próby trzech edytorów w Chrome i OPTIONS z kontenera OnlyOffice. Seahub odrzucił pusty POST bez podpisu zgodnie z oczekiwaniem (HTTP 200, error 1). Po zmianie w logach potwierdzono rzeczywisty zapis ze statusem 2 i pobranie pliku z HTTP 200 bez błędu aktualizacji. Diagnostyka sprawdza plik nginx bez wysyłania próbnego powiadomienia. Nie otwierano prywatnych dokumentów. Pełny test wymaga zapisania kopii, zamknięcia edytora i ponownego odczytu treści w Seafile.

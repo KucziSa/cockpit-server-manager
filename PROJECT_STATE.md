@@ -1,4 +1,8 @@
-# Stan projektu 25 grudnia 2026
+# Stan projektu 26 grudnia 2026
+
+## v0.4.4 — Machine Learning w Immich
+
+Rozdzielono port hosta, port serwera i port ML w szablonie Compose. Istniejące instalacje mają w widoku Immich przycisk „Sprawdź Machine Learning”.
 
 ## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
 

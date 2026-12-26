@@ -1,5 +1,9 @@
 # CHANGELOG.md — Historia zmian
 
+## v0.4.4 — Machine Learning w Immich
+
+Naprawiono dziedziczenie portu 2283 przez Machine Learning, które mogło powodować HTTP 500 w wyszukiwaniu inteligentnym. Dodano sprawdzanie połączenia z kontenera Immich i naprawę zarządzanej konfiguracji z kopią zapasową. Zachowano rozpoznawanie starego szablonu podczas migracji i usuwania aplikacji.
+
 ## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
 
 Poprawiono generator i szablon nginx. Usunięto podwójny prefiks powodujący „Cannot GET” i błąd HTTP 404 przy zgłaszaniu zapisu do Seafile. Diagnostyka sprawdza stronę edytora po przekierowaniu i trasę powiadomień o zapisie.

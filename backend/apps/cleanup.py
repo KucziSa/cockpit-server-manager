@@ -6,6 +6,7 @@ from ..core.config import get_backup_dir, get_plugin_root, portable_dir, sync_po
 from ..core.errors import AppError, ConflictError, SecurityError
 from ..core.files import atomic_write_text, backup_file, parse_dotenv
 from ..core.locks import operation_lock
+from ..immich.settings import is_legacy_compose
 from ..storage.guard import verify_mount_guard
 
 NGINX = Path("/etc/nginx")
@@ -33,7 +34,12 @@ def prepare_cleanup(runner, cfg, app, stack, unit, expected_path, expected_uuid)
     for path in files:
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 131072:
             raise SecurityError("Brak bezpiecznej konfiguracji aplikacji. Sprawdź pliki projektu.")
-        if path.name != ".env" and path.read_bytes() != (get_plugin_root()/"stacks"/app/path.name).read_bytes():
+        if path.name == ".env":
+            continue
+        raw = path.read_bytes()
+        if app == "immich" and path.name == "compose.yaml" and is_legacy_compose(raw):
+            continue
+        if raw != (get_plugin_root()/"stacks"/app/path.name).read_bytes():
             raise ConflictError("Zmodyfikowano pliki Compose. Zachowano projekt do ręcznego porównania.")
     env = parse_dotenv((stack/".env").read_text())
     expected = ({"DB_DATA_LOCATION":root/app/"postgres","UPLOAD_LOCATION":root/app/"library",

@@ -1,5 +1,9 @@
 # ARCHITECTURE.md — Architektura systemu
 
+## v0.4.4 — Machine Learning w Immich
+
+Port z formularza steruje publikacją portu HTTP hosta. Jawne wartości IMMICH_PORT w usługach Compose mają pierwszeństwo przed wspólnym .env. W sieci projektu serwer używa 2283, a immich-machine-learning używa 3003. Test połączenia wykonuje żądanie GET /ping z immich_server.
+
 ## v0.4.0 — Dysk systemowy i usuwanie aplikacji
 
 Przykłady z /srv/archive dotyczą trybu external. Po jawnym wyborze trybu system wspólnym katalogiem danych i metadanych jest /srv/server-manager-data na partycji /. Jednostki systemd korzystają z RequiresMountsFor dla wybranego katalogu i sprawdzają UUID przez ExecStartPre. Operacja remove_app zachowuje katalogi danych i metadane odtwarzania.

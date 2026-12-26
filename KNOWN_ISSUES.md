@@ -1,4 +1,8 @@
-# Ograniczenia wersji z 25 grudnia 2026
+# Ograniczenia wersji z 26 grudnia 2026
+
+## v0.4.4 — Machine Learning w Immich
+
+Aktualizacja panelu pozostawia prywatny Compose bez zmian. Na starszym serwerze wybierz Immich → Sprawdź Machine Learning. Test ping sprawdza łączność z lokalnym ML. Pobieranie modeli, indeksowanie i wynik wyszukiwania wymagają osobnego sprawdzenia. Własne lub zdalne konfiguracje ML sprawdź ręcznie.
 
 ## v0.4.3 — Otwieranie i zapis dokumentów OnlyOffice
 

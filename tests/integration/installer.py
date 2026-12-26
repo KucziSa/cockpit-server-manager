@@ -86,6 +86,14 @@ with tempfile.TemporaryDirectory() as tmp:
         assert not list((root/"state/jobs").glob("*.payload.json"))
         stack = root / "config/stacks" / name
         assert (stack/"compose.yaml").read_text()==exported[name+"/compose.yaml"]
+        if name == "immich":
+            services = json.loads(subprocess.check_output(
+                ["docker", "compose", "config", "--format", "json"], cwd=stack))["services"]
+            server = services["immich-server"]
+            ml = services["immich-machine-learning"]
+            assert str(server["ports"][0]["published"]) == "2383" and server["ports"][0]["target"] == 2283
+            assert server["environment"]["IMMICH_PORT"] == "2283"
+            assert ml["environment"]["IMMICH_PORT"] == "3003" and not ml.get("ports")
         env = parse_dotenv((stack/".env").read_text())
         other = parse_dotenv(exported[name+"/.env"])
         assert env.keys()==other.keys()
@@ -160,6 +168,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert services["database"]["image"] == image
         assert services["database"]["environment"]["POSTGRES_PASSWORD"] == secret
         assert services["immich-server"]["image"].endswith(":"+meta["default_version"])
+        assert services["immich-machine-learning"]["environment"]["IMMICH_PORT"] == "3003"
+        assert not services["immich-machine-learning"].get("ports")
         assert any(v["source"]==str(db) for v in services["database"]["volumes"])
         assert all(service["restart"]=="no" for service in services.values())
     print("PASS v4 Compose + PostgreSQL 14, 19-upgrade, 19")

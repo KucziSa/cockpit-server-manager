@@ -1,4 +1,5 @@
 """Public recovery hints and private values for the managed Immich stack."""
+import hashlib
 import re
 from pathlib import Path
 
@@ -8,6 +9,11 @@ from ..core.files import parse_dotenv
 from ..core.validation import validate_password
 
 VERSION = re.compile(r"v?([234])(?:\.([0-9]+)\.([0-9]+))?")
+
+
+def is_legacy_compose(raw: bytes) -> bool:
+    """Exact unmodified Immich template from Procesy v0.1.0 through v0.4.3."""
+    return hashlib.sha256(raw).hexdigest() == "1b4fcb3e56f3c5fd3c71e1b7a42c881030663a4912eb5b90488a9a2474b0837a"
 
 
 def tag(value):
